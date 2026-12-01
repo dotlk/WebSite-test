@@ -15,7 +15,7 @@
   --color-line: #e3e1df;
   --color-soft: #f3e9e7;
   --color-rose: #ead9d7;
-  --color-gold: #d5c49f;
+  --color-gold: #e6c784;
 }
 
 *,
@@ -37,15 +37,70 @@ body {
   line-height: 1.6;
 }
 
-canvas#canvas {
-  position: fixed;
+.ambient-background {
+  position: absolute;
   z-index: 0;
   inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  filter: blur(4px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgb(243 233 231 / 72%), transparent 48%),
+    linear-gradient(125deg, #f4f1ed, #f2f2f1 42%, #f4edeb 72%, #f0ece4);
+  background-size: 400% 400%;
+  background-position: 100% 100%;
+  animation: background-drift 20s alternate infinite;
   pointer-events: none;
+}
+
+.triangle-container {
+  --triangle-base: 3rem;
+  --triangle-gap: 0.125rem;
+  --triangle-width: 2.875rem;
+  --triangle-height: 5.074rem;
+  --triangle-tile-width: 6.125rem;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 1), var(--triangle-tile-width));
+  grid-auto-rows: calc(var(--triangle-height) + var(--triangle-gap));
+  overflow: hidden;
+}
+
+.triangle-set {
+  position: relative;
+  display: block;
+  width: var(--triangle-tile-width);
+  height: var(--triangle-height);
+}
+
+.triangle-set--offset {
+  transform: translateX(calc(-1 * var(--triangle-base) - 0.0625rem));
+}
+
+.triangle-set::before,
+.triangle-set::after {
+  position: absolute;
+  top: var(--triangle-gap);
+  width: 0;
+  height: 0;
+  border-right: var(--triangle-width) solid transparent;
+  border-left: var(--triangle-width) solid transparent;
+  content: "";
+}
+
+.triangle-set::before {
+  left: calc(-1 * var(--triangle-base));
+  border-bottom: var(--triangle-height) solid rgba(190, 190, 190, 0.08)
+}
+
+.triangle-set::after {
+  right: 0.3125rem;
+  border-top: var(--triangle-height) solid rgba(226, 225, 217, 0.3);
+}
+
+@keyframes background-drift {
+  from { background-position: 0% 0%; }
+  to { background-position: 100% 100%; }
 }
 
 header,
@@ -730,6 +785,10 @@ footer > p {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .ambient-background {
+    animation: none;
   }
 
   .hero-slide {
