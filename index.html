@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Conheça os serviços de cabelo e manicure e entre em contato para agendar um horário."
+    >
+    <title>Atendimento de beleza</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="carousel.js" defer></script>
+  </head>
+  <body>
+    <a href="#conteudo-principal">Pular para o conteúdo principal</a>
+
+    <header id="topo">
+      <p><a href="#topo">Nome da profissional</a></p>
+
+      <nav aria-label="Navegação principal">
+        <ul>
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#servicos">Serviços</a></li>
+          <li><a href="#trabalhos">Trabalhos</a></li>
+          <li><a href="#localizacao">Localização</a></li>
+          <li><a href="#contato">Contato</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="conteudo-principal">
+      <section id="inicio" aria-labelledby="titulo-principal">
+        <div
+          class="hero-gallery"
+          data-carousel
+          role="region"
+          aria-roledescription="carrossel"
+          aria-label="Trabalhos em destaque"
+        >
+          <div class="hero-gallery-track" aria-live="off">
+            <figure class="hero-slide is-active" id="destaque-1" aria-hidden="false">
+              <figcaption>Espaço reservado para uma foto de trabalho</figcaption>
+            </figure>
+            <figure class="hero-slide" id="destaque-2" aria-hidden="true">
+              <figcaption>Espaço reservado para outra foto</figcaption>
+            </figure>
+            <figure class="hero-slide" id="destaque-3" aria-hidden="true">
+              <figcaption>Espaço reservado para mais um trabalho</figcaption>
+            </figure>
+          </div>
+
+          <article class="hero-copy">
+            <p>Vitrine de trabalhos</p>
+            <h1 id="titulo-principal">Beleza e cuidado com você</h1>
+            <p>Conheça os trabalhos e encontre um horário para cuidar de você.</p>
+          </article>
+
+          <button
+            class="hero-arrow hero-arrow-previous"
+            type="button"
+            data-carousel-previous
+            aria-label="Mostrar trabalho anterior"
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button
+            class="hero-arrow hero-arrow-next"
+            type="button"
+            data-carousel-next
+            aria-label="Mostrar próximo trabalho"
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+
+          <nav class="hero-carousel-controls" aria-label="Controles da vitrine">
+            <ul>
+              <li><button type="button" data-carousel-slide="0" aria-label="Mostrar trabalho 1" aria-current="true">01</button></li>
+              <li><button type="button" data-carousel-slide="1" aria-label="Mostrar trabalho 2">02</button></li>
+              <li><button type="button" data-carousel-slide="2" aria-label="Mostrar trabalho 3">03</button></li>
+            </ul>
+          </nav>
+
+          <button
+            class="hero-carousel-toggle"
+            type="button"
+            data-carousel-toggle
+          >
+            Pausar apresentação
+          </button>
+        </div>
+
+        <aside aria-labelledby="titulo-agendamento">
+          <h2 id="titulo-agendamento">Agende seu horário</h2>
+          <p>Escolha um serviço e entre em contato para consultar os horários.</p>
+          <p><a href="#contato">Agendar</a></p>
+        </aside>
+      </section>
+
+      <section id="servicos" aria-labelledby="titulo-servicos">
+        <h2 id="titulo-servicos">Serviços</h2>
+        <table>
+          <caption>Serviços oferecidos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Serviço</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Duração</th>
+              <th scope="col">Preço</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Nome do serviço</td>
+              <td>Descrição a definir</td>
+              <td>Duração a definir</td>
+              <td>Preço a definir</td>
+            </tr>
+            <tr>
+              <td>Outro serviço</td>
+              <td>Descrição a definir</td>
+              <td>Duração a definir</td>
+              <td>Preço a definir</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="trabalhos" aria-labelledby="titulo-trabalhos">
+        <h2 id="titulo-trabalhos">Trabalhos e exposições</h2>
+        <p>Espaço reservado para uma seleção geral de trabalhos.</p>
+
+        <figure>
+          <figcaption>Espaço para uma foto ou exposição</figcaption>
+        </figure>
+        <figure>
+          <figcaption>Espaço para outra foto ou exposição</figcaption>
+        </figure>
+        <figure>
+          <figcaption>Espaço para mais um trabalho</figcaption>
+        </figure>
+      </section>
+    </main>
+
+    <footer>
+      <section id="localizacao" aria-labelledby="titulo-localizacao">
+        <h2 id="titulo-localizacao">Localização</h2>
+        <p>Região de atendimento a definir.</p>
+        <p>O endereço e as instruções para chegar serão informados após o agendamento.</p>
+      </section>
+
+      <section id="contato" aria-labelledby="titulo-contato">
+        <h2 id="titulo-contato">Contato e agendamento</h2>
+        <p>WhatsApp: número a definir.</p>
+        <p>Outros contatos: a definir.</p>
+      </section>
+
+      <nav aria-label="Navegação do rodapé">
+        <ul>
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#servicos">Serviços</a></li>
+          <li><a href="#trabalhos">Trabalhos</a></li>
+          <li><a href="#localizacao">Localização</a></li>
+          <li><a href="#contato">Contato</a></li>
+        </ul>
+      </nav>
+
+      <p><a href="#topo">Voltar ao topo</a></p>
+      <p>&copy; <span>Nome da profissional</span></p>
+    </footer>
+  </body>
+</html>
