@@ -284,9 +284,9 @@ p {
 .hero-arrow,
 .hero-carousel-toggle,
 .hero-carousel-controls button {
-  border: 1px solid rgb(255 255 255 / 88%);
-  color: var(--color-ink);
-  background: rgb(255 255 255 / 88%);
+  border: 0;
+  color: #fff;
+  background: transparent;
   cursor: pointer;
 }
 
@@ -295,14 +295,29 @@ p {
   z-index: 3;
   top: 50%;
   display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
+  width: 3rem;
+  height: 3rem;
   align-items: center;
   justify-items: center;
-  border-radius: 999px;
   transform: translateY(-50%);
-  font-size: 2rem;
-  line-height: 1;
+  opacity: 0.9;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.hero-arrow svg,
+.hero-carousel-toggle svg {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 3px rgb(40 35 30 / 55%));
+}
+
+.hero-arrow:hover {
+  opacity: 1;
 }
 
 .hero-arrow-previous {
@@ -322,18 +337,22 @@ p {
 }
 
 .hero-carousel-controls ul {
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .hero-carousel-controls button {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 50%;
-  font-size: 0.75rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  padding: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 62%);
+  box-shadow: 0 1px 4px rgb(40 35 30 / 35%);
+  transition: width 220ms ease, background-color 220ms ease, opacity 220ms ease;
 }
 
 .hero-carousel-controls button[aria-current="true"] {
-  border-color: var(--color-gold);
+  width: 1.8rem;
   background: var(--color-gold);
 }
 
@@ -342,17 +361,17 @@ p {
   z-index: 3;
   top: 1rem;
   right: 1rem;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  opacity: 0.9;
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 
-.hero-arrow:hover,
-.hero-carousel-toggle:hover,
-.hero-carousel-controls button:hover {
-  border-color: var(--color-gold);
-  background: #f5edda;
+.hero-carousel-toggle:hover {
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 figure {
@@ -405,11 +424,12 @@ figure:not(.hero-slide) figcaption {
   min-width: 13rem;
   padding: 1rem 1.6rem;
   border: 1px solid var(--color-gold);
-  border-radius: 999px;
+  border-radius: 0.55rem;
   color: #453a27;
   background: var(--color-gold);
   font-size: 1.05rem;
   font-weight: 700;
+  box-shadow: 0 8px 18px rgb(113 95 60 / 14%);
   text-align: center;
   text-decoration: none;
   transition: background-color 160ms ease, border-color 160ms ease;
@@ -418,6 +438,7 @@ figure:not(.hero-slide) figcaption {
 #inicio aside a:hover {
   border-color: #c7b17f;
   background: #c7b17f;
+  box-shadow: 0 10px 22px rgb(113 95 60 / 22%);
 }
 
 #servicos {
@@ -637,9 +658,8 @@ footer > p {
   }
 
   .hero-arrow {
-    width: 2.4rem;
-    height: 2.4rem;
-    font-size: 1.7rem;
+    width: 2.6rem;
+    height: 2.6rem;
   }
 
   .hero-arrow-previous {
@@ -657,8 +677,8 @@ footer > p {
   .hero-carousel-toggle {
     top: 0.75rem;
     right: 0.75rem;
-    min-height: 2.35rem;
-    font-size: 0.76rem;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   #inicio aside h2 {

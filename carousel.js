@@ -42,9 +42,11 @@
   }
 
   function updateToggle() {
-    toggleButton.textContent = isPaused
-      ? "Retomar apresentação"
-      : "Pausar apresentação";
+    const label = isPaused ? "Retomar apresentação" : "Pausar apresentação";
+    const iconPath = toggleButton.querySelector("svg path");
+
+    toggleButton.setAttribute("aria-label", label);
+    iconPath.setAttribute("d", isPaused ? "M8 5l11 7-11 7z" : "M8 5v14M16 5v14");
   }
 
   previousButton.addEventListener("click", () => showSlide(activeIndex - 1));

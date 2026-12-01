@@ -65,7 +65,9 @@
             data-carousel-previous
             aria-label="Mostrar trabalho anterior"
           >
-            <span aria-hidden="true">‹</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
           </button>
           <button
             class="hero-arrow hero-arrow-next"
@@ -73,14 +75,16 @@
             data-carousel-next
             aria-label="Mostrar próximo trabalho"
           >
-            <span aria-hidden="true">›</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
           </button>
 
           <nav class="hero-carousel-controls" aria-label="Controles da vitrine">
             <ul>
-              <li><button type="button" data-carousel-slide="0" aria-label="Mostrar trabalho 1" aria-current="true">01</button></li>
-              <li><button type="button" data-carousel-slide="1" aria-label="Mostrar trabalho 2">02</button></li>
-              <li><button type="button" data-carousel-slide="2" aria-label="Mostrar trabalho 3">03</button></li>
+              <li><button type="button" data-carousel-slide="0" aria-label="Mostrar trabalho 1" aria-current="true"></button></li>
+              <li><button type="button" data-carousel-slide="1" aria-label="Mostrar trabalho 2"></button></li>
+              <li><button type="button" data-carousel-slide="2" aria-label="Mostrar trabalho 3"></button></li>
             </ul>
           </nav>
 
@@ -88,8 +92,11 @@
             class="hero-carousel-toggle"
             type="button"
             data-carousel-toggle
+            aria-label="Pausar apresentação"
           >
-            Pausar apresentação
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+              <path d="M8 5v14M16 5v14" />
+            </svg>
           </button>
         </div>
 
