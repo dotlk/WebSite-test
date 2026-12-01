@@ -421,43 +421,95 @@ figure:not(.hero-slide) figcaption {
 }
 
 #servicos {
+  padding: 0;
+}
+
+#servicos h2 {
+  margin-bottom: 0.5rem;
+}
+
+#servicos .services-intro {
+  margin-bottom: 1.25rem;
+}
+
+#servicos .services-panel {
   padding: clamp(1.5rem, 4vw, 3rem);
   border: 1px solid var(--color-line);
   border-radius: 1.25rem;
   background: rgb(255 255 255 / 92%);
 }
 
-#servicos table {
+#servicos .service-category-filter {
+  margin-bottom: 1.5rem;
+}
+
+#servicos .service-category-filter ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#servicos .service-category-filter button {
+  min-height: 2.7rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-muted);
+  background: #fff;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+#servicos .service-category-filter button:hover,
+#servicos .service-category-filter button[aria-pressed="true"] {
+  border-color: var(--color-gold);
+  color: var(--color-ink);
+  background: #f5edda;
+}
+
+#servicos .service-category-filter button:focus-visible {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: 3px;
+}
+
+#servicos .services-panel table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
 }
 
-#servicos caption {
+#servicos .services-panel caption {
   margin-bottom: 0.75rem;
   color: var(--color-muted);
   text-align: left;
 }
 
-#servicos th,
-#servicos td {
+#servicos .services-panel th,
+#servicos .services-panel td {
   padding: 1rem 0.75rem;
   border-bottom: 1px solid var(--color-line);
 }
 
-#servicos th {
+#servicos .services-panel th {
   color: var(--color-accent-dark);
   font-size: 0.82rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-#servicos td {
+#servicos .services-panel td {
   color: var(--color-muted);
 }
 
-#servicos tbody tr:last-child td {
+#servicos .services-panel tbody tr:last-child td {
   border-bottom: 0;
+}
+
+#servicos .services-empty {
+  margin: 1.25rem 0 0;
 }
 
 #trabalhos {
@@ -618,11 +670,11 @@ footer > p {
     padding: 2rem 1.5rem;
   }
 
-  #servicos {
+  #servicos .services-panel {
     padding: 1.25rem 1rem;
   }
 
-  #servicos table {
+  #servicos .services-panel table {
     display: block;
     overflow-x: auto;
     white-space: nowrap;

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="styles.css">
     <script src="carousel.js" defer></script>
     <script src="glittering-sea.js" defer></script>
+    <script src="services.js" defer></script>
   </head>
   <body>
     <canvas id="canvas" class="ambient-background" aria-hidden="true">Canvas not supported.</canvas>
@@ -101,31 +102,42 @@
 
       <section id="servicos" aria-labelledby="titulo-servicos">
         <h2 id="titulo-servicos">Serviços</h2>
-        <table>
-          <caption>Serviços oferecidos</caption>
-          <thead>
-            <tr>
-              <th scope="col">Serviço</th>
-              <th scope="col">Descrição</th>
-              <th scope="col">Duração</th>
-              <th scope="col">Preço</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Nome do serviço</td>
-              <td>Descrição a definir</td>
-              <td>Duração a definir</td>
-              <td>Preço a definir</td>
-            </tr>
-            <tr>
-              <td>Outro serviço</td>
-              <td>Descrição a definir</td>
-              <td>Duração a definir</td>
-              <td>Preço a definir</td>
-            </tr>
-          </tbody>
-        </table>
+        <p class="services-intro">Serviços oferecidos</p>
+        <div class="services-panel">
+          <nav class="service-category-filter" aria-label="Filtrar serviços por categoria">
+            <ul>
+              <li><button type="button" data-service-filter="todos" aria-pressed="true">Todos</button></li>
+              <li><button type="button" data-service-filter="cabelo" aria-pressed="false">Cabelo</button></li>
+              <li><button type="button" data-service-filter="unhas" aria-pressed="false">Unhas</button></li>
+              <li><button type="button" data-service-filter="outros" aria-pressed="false">Outros</button></li>
+            </ul>
+          </nav>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Serviço</th>
+                <th scope="col">Descrição</th>
+                <th scope="col">Duração</th>
+                <th scope="col">Preço</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-service-category="cabelo">
+                <td>Nome do serviço</td>
+                <td>Descrição a definir</td>
+                <td>Duração a definir</td>
+                <td>Preço a definir</td>
+              </tr>
+              <tr data-service-category="unhas">
+                <td>Outro serviço</td>
+                <td>Descrição a definir</td>
+                <td>Duração a definir</td>
+                <td>Preço a definir</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="services-empty" data-services-empty role="status" hidden>Ainda não há serviços nesta categoria.</p>
+        </div>
       </section>
 
       <section id="trabalhos" aria-labelledby="titulo-trabalhos">
