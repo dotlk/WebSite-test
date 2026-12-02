@@ -671,8 +671,7 @@ const server = http.createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`Site local: http://localhost:${port}`);
-  console.log(`Painel: http://localhost:${port}/admin/`);
-  console.log("Acesso limitado a este computador; painel protegido por senha.");
+server.listen(port, "0.0.0.0", () => {
+  console.log(`Servidor iniciado na porta ${port}`);
+  console.log(`Painel: /admin/`);
 });
