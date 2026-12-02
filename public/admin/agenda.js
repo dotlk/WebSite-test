@@ -425,6 +425,22 @@ function renderAgenda() {
     });
     dayCell.append(dayButton);
     if (dayItems.length) dayCell.append(dayItemList);
+    const appointmentSources = ["manual", "website"]
+      .filter((source) => dayAppointments.some((appointment) => appointment.source === source));
+    if (appointmentSources.length) {
+      const markers = document.createElement("span");
+      markers.className = "agenda-day-booking-markers";
+      markers.setAttribute("aria-hidden", "true");
+      appointmentSources.forEach((source) => {
+        const marker = document.createElement("span");
+        marker.className = `agenda-day-booking-dot is-${source}`;
+        marker.title = source === "manual" ? "Agendamento manual" : "Agendamento pelo site";
+        markers.append(marker);
+      });
+      dayCell.append(markers);
+      const sourceNames = appointmentSources.map((source) => source === "manual" ? "manual" : "pelo site");
+      dayButton.setAttribute("aria-label", `${fmtDate(dateText)}, ${dayItems.length} item(ns) na agenda, agendamentos ${sourceNames.join(" e ")}`);
+    }
     if (dayItems.length > 3) {
       const more = document.createElement("span");
       more.className = "agenda-day-more";
