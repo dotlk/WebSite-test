@@ -395,10 +395,8 @@ function renderAgenda() {
     const dayItems = [
       ...(!isPastDate ? dayHours.map((item) => ({ ...item, kind: "available", label: "Disponível" })) : []),
       ...dayAppointments.map((item) => ({ ...item, kind: item.source, label: item.clientName })),
-    ].sort((left, right) => {
-      const availabilityFirst = Number(right.kind === "available") - Number(left.kind === "available");
-      return availabilityFirst || left.startTime.localeCompare(right.startTime);
-    });
+    ].sort((left, right) => left.startTime.localeCompare(right.startTime)
+      || left.endTime.localeCompare(right.endTime));
     dayButton.setAttribute("aria-label", `${fmtDate(dateText)}${dayItems.length ? `, ${dayItems.length} item(ns) na agenda` : ""}`);
     dayButton.title = isPastDate
       ? dayAppointments.length ? `${dayAppointments.length} agendamento(s) anterior(es)` : `Nenhum agendamento em ${fmtDate(dateText)}`
