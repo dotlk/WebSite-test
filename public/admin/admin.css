@@ -258,8 +258,9 @@
   gap: 0.1rem;
 }
 
-.admin-category-tabs {
+.admin-category-navigation {
   display: flex;
+  align-items: center;
   gap: 0.35rem;
   overflow-x: auto;
   margin: 0 -0.35rem 1rem;
@@ -268,15 +269,35 @@
   scrollbar-width: thin;
 }
 
+.admin-category-item {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.1rem;
+  border-bottom: 2px solid transparent;
+}
+
+.admin-category-item.is-dragging {
+  opacity: 0.42;
+}
+
+.admin-category-item.is-drop-target {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 2px;
+}
+
+.admin-category-item > .admin-drag-handle {
+  padding-left: 0.25rem;
+}
+
 .admin-category-tab {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 0.45rem;
   min-height: 2.9rem;
-  padding: 0.65rem 1rem;
+  padding: 0.65rem 0.55rem;
   border: 0;
-  border-bottom: 2px solid transparent;
   color: var(--color-muted);
   background: transparent;
   font: inherit;
@@ -290,7 +311,7 @@
   color: var(--color-accent-dark);
 }
 
-.admin-category-tab[aria-selected="true"] {
+.admin-category-item.is-active {
   border-bottom-color: var(--color-accent);
 }
 
@@ -329,25 +350,21 @@
   stroke-width: 3;
 }
 
-.admin-category-tab,
 .admin-service-row,
 .admin-image-card {
   cursor: grab;
 }
 
-.admin-category-tab:active,
 .admin-service-row:active,
 .admin-image-card:active {
   cursor: grabbing;
 }
 
-.admin-category-tab.is-dragging,
 .admin-service-row.is-dragging,
 .admin-image-card.is-dragging {
   opacity: 0.42;
 }
 
-.admin-category-tab.is-drop-target,
 .admin-service-row.is-drop-target,
 .admin-image-card.is-drop-target {
   outline: 2px dashed var(--color-accent);
@@ -360,7 +377,7 @@
   outline-offset: 2px;
 }
 
-.admin-category-heading,
+.admin-service-heading,
 .admin-service-row,
 .admin-dialog-heading,
 .admin-dialog-actions {
@@ -380,6 +397,7 @@
 
 .admin-service-row {
   align-items: flex-start;
+  justify-content: flex-start;
   padding: 0.8rem 0;
   border-top: 1px solid #efedeb;
 }
@@ -389,8 +407,16 @@
 }
 
 .admin-service-summary {
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0.45rem 0;
+  text-align: left;
+}
+
+.admin-service-heading h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
 }
 
 .admin-service-summary strong {
@@ -554,9 +580,8 @@
     justify-content: flex-start;
   }
 
-  .admin-category-heading {
-    align-items: flex-start;
-    flex-direction: column;
+  .admin-service-heading {
+    align-items: center;
   }
 
   .admin-form-row-fields {

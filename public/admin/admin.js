@@ -1,5 +1,3 @@
-const categoryForm = document.querySelector("#category-form");
-const categoryNameInput = categoryForm.elements.name;
 const categoryList = document.querySelector("#category-list");
 const categoryPanel = document.querySelector("#category-panel");
 const categoryEmpty = document.querySelector("#category-empty");
@@ -112,7 +110,7 @@ function enableDragSort(container, selector, section, categoryId = undefined, ax
       const control = event.target instanceof Element
         ? event.target.closest("input, textarea, select, a, button")
         : null;
-      if (control && control !== item) {
+      if (control && control !== item && !control.matches(".admin-category-tab")) {
         event.preventDefault();
         return;
       }
@@ -178,8 +176,11 @@ function renderCategories() {
   categoryEmpty.hidden = content.categories.length > 0;
   serviceCategorySelect.replaceChildren();
 
+  const addSectionButton = iconButton("plus", "Adicionar seção", addCategory);
+
   if (content.categories.length === 0) {
     activeCategoryId = null;
+    categoryList.append(addSectionButton);
     return;
   }
 
@@ -191,35 +192,40 @@ function renderCategories() {
     option.value = category.id;
     serviceCategorySelect.append(option);
 
-    const tab = element("button", "admin-category-tab");
+    const item = element("div", "admin-category-item");
+    item.dataset.sortId = category.id;
+    item.tabIndex = -1;
+    item.classList.toggle("is-active", category.id === activeCategoryId);
+
+    const tab = element("button", "admin-category-tab", category.name);
     tab.type = "button";
     tab.id = `category-tab-${category.id}`;
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-selected", String(category.id === activeCategoryId));
-    tab.setAttribute("aria-controls", "category-panel");
+    tab.setAttribute("aria-pressed", String(category.id === activeCategoryId));
     tab.tabIndex = category.id === activeCategoryId ? 0 : -1;
-    tab.dataset.sortId = category.id;
-    tab.append(dragHandle(), element("span", "", category.name));
     tab.addEventListener("click", () => {
       activeCategoryId = category.id;
       renderCategories();
     });
     tab.addEventListener("keydown", (event) => handleTabKeydown(event, index));
-    categoryList.append(tab);
+    item.append(dragHandle(), tab);
+    appendActionGroup(item, [
+      iconButton("edit", `Editar seção ${category.name}`, () => renameCategory(category)),
+      iconButton("trash", `Remover seção ${category.name}`, () => deleteCategory(category)),
+    ]);
+    categoryList.append(item);
   });
-  enableDragSort(categoryList, ".admin-category-tab", "categories", undefined, "horizontal");
+  categoryList.append(addSectionButton);
+  enableDragSort(categoryList, ".admin-category-item", "categories", undefined, "horizontal");
 
   const panel = element("section", "admin-category-card");
   panel.id = "category-panel";
-  panel.setAttribute("role", "tabpanel");
   panel.setAttribute("aria-labelledby", `category-tab-${activeCategory.id}`);
   panel.tabIndex = 0;
 
-  const heading = element("div", "admin-category-heading");
+  const heading = element("div", "admin-service-heading");
+  heading.append(element("h3", "", "Serviços"));
   appendActionGroup(heading, [
-    iconButton("edit", "Renomear seção", () => renameCategory(activeCategory)),
-    iconButton("trash", "Remover seção", () => deleteCategory(activeCategory)),
-    iconButton("plus", "Adicionar serviço", () => openServiceDialog(activeCategory.id)),
+    iconButton("plus", `Adicionar serviço em ${activeCategory.name}`, () => openServiceDialog(activeCategory.id)),
   ]);
   panel.append(heading);
 
@@ -445,23 +451,22 @@ async function saveImageCaption(imageId, input) {
   }
 }
 
-categoryForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+async function addCategory() {
+  const name = window.prompt("Nome da nova seção");
+  if (name === null || !name.trim()) return;
   try {
     const created = await request("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: categoryNameInput.value }),
+      body: JSON.stringify({ name }),
     });
-    categoryForm.reset();
     activeCategoryId = created.id;
     await loadContent();
-    categoryNameInput.focus();
     showStatus("Seção adicionada.");
   } catch (error) {
     showStatus(error.message);
   }
-});
+}
 
 serviceForm.addEventListener("submit", async (event) => {
   event.preventDefault();
