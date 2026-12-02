@@ -366,10 +366,13 @@ async function handleApi(request, response, url) {
     }
 
     const clientName = requiredText(body.clientName, "seu nome", 100);
+    if (clientName.length < 2) {
+      return sendJson(response, 400, { error: "Informe um nome com pelo menos 2 caracteres." });
+    }
     const clientPhone = requiredText(body.clientPhone, "seu telefone", 30);
-    const phoneDigits = clientPhone.replace(/\D/g, "");
-    if (phoneDigits.length < 8 || phoneDigits.length > 15) {
-      return sendJson(response, 400, { error: "Informe um telefone válido com DDD." });
+    const validBrazilianPhone = /^(?:\+?55\s*)?0?(?:\(\d{2}\)|\d{2})[\s.-]*9?\d{4}[\s.-]?\d{4}$/;
+    if (!validBrazilianPhone.test(clientPhone)) {
+      return sendJson(response, 400, { error: "Informe um telefone brasileiro válido com DDD." });
     }
     const id = store.createAppointment({
       date: body.date,

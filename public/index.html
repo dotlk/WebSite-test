@@ -153,8 +153,8 @@
           <p class="booking-empty" id="booking-time-empty" hidden></p>
         </section>
         <form class="booking-form" id="public-booking-form">
-          <label>Seu nome<input name="clientName" type="text" maxlength="100" autocomplete="name" required></label>
-          <label>Telefone com DDD<input name="clientPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" required></label>
+          <label>Seu nome<input name="clientName" type="text" minlength="2" maxlength="100" autocomplete="name" required></label>
+          <label>Telefone com DDD<input name="clientPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" pattern="(?:\+?55\s*)?0?(?:\(\d{2}\)|\d{2})[\s.-]*9?\d{4}[\s.-]?\d{4}" title="Informe um telefone brasileiro com DDD, por exemplo (11) 98765-4321." required></label>
           <fieldset class="booking-services">
             <legend>Serviços</legend>
             <p>Selecione os serviços desejados.</p>
