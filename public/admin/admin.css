@@ -170,19 +170,24 @@
 
 .agenda-open-control { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--color-ink); font-size: 0.9rem; font-weight: 600; }
 .agenda-open-control input { width: 1.1rem; height: 1.1rem; accent-color: var(--color-accent-dark); }
-.agenda-layout { display: grid; grid-template-columns: minmax(17rem, 0.85fr) minmax(22rem, 1.15fr); gap: 1.5rem; }
-.agenda-calendar, .agenda-day-panel { min-width: 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: 0.75rem; background: #fff; }
-.agenda-calendar-heading, .agenda-appointment-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.agenda-calendar-heading h3, .agenda-day-panel > h3 { margin: 0; color: var(--color-ink); font-size: 1.15rem; text-align: center; text-transform: capitalize; }
-.agenda-weekdays, .agenda-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
-.agenda-weekdays { margin: 0.75rem 0 0.35rem; color: var(--color-muted); font-size: 0.72rem; font-weight: 700; text-align: center; }
-.agenda-day { position: relative; min-height: 2.55rem; border: 1px solid transparent; border-radius: 0.5rem; color: var(--color-ink); background: transparent; font: inherit; cursor: pointer; }
-.agenda-day:hover:not(:disabled), .agenda-day.is-selected { border-color: var(--color-accent); background: #f6f1e7; }
+.agenda-layout { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.1rem; }
+.agenda-calendar, .agenda-day-panel { width: min(100%, 58rem); min-width: 0; padding: clamp(0.85rem, 1.6vw, 1.25rem); border: 1px solid var(--color-line); border-radius: 0.85rem; background: #fff; }
+.agenda-calendar-heading { display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; align-items: center; gap: 0.5rem; }
+.agenda-calendar-heading h3, .agenda-day-panel > h3 { margin: 0; color: var(--color-ink); font-size: clamp(1.3rem, 3vw, 1.75rem); text-align: center; text-transform: capitalize; }
+.agenda-calendar-heading .admin-icon-button:last-child { grid-column: 3; grid-row: 1; }
+.agenda-calendar-heading .admin-icon-button:first-child { grid-column: 1; grid-row: 1; }
+.agenda-weekdays, .agenda-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(0.25rem, 1vw, 0.65rem); }
+.agenda-weekdays { margin: 1.2rem 0 0.5rem; color: var(--color-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-align: center; }
+.agenda-day { display: flex; min-width: 0; min-height: clamp(3.8rem, 4.4vw, 4.8rem); align-items: stretch; flex-direction: column; gap: 0.18rem; padding: 0.32rem; border: 1px solid #ece9e4; border-radius: 0.5rem; color: var(--color-ink); background: #fff; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.agenda-day:hover:not(:disabled), .agenda-day.is-selected { border-color: var(--color-accent); background: #faf7f0; }
+.agenda-day-number { align-self: flex-start; padding: 0.03rem 0.2rem; font-size: 0.92rem; font-weight: 600; }
+.agenda-day-appointment { overflow: hidden; padding: 0.12rem 0.24rem; border-radius: 0.25rem; color: #31563f; background: #e8f2eb; font-size: 0.62rem; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-day-appointment.is-website { color: #31577f; background: #e8eff8; }
+.agenda-day-more { color: var(--color-muted); font-size: 0.7rem; }
 .agenda-day.is-today { font-weight: 800; }
 .agenda-day.is-past, .agenda-day.is-other-month { color: #aaa5a0; }
 .agenda-day:disabled { cursor: default; opacity: 0.35; }
-.agenda-day.has-appointments::after { position: absolute; right: calc(50% - 0.16rem); bottom: 0.16rem; width: 0.32rem; height: 0.32rem; border-radius: 50%; background: var(--color-accent-dark); content: ""; }
-.agenda-legend { display: flex; align-items: center; gap: 0.4rem; margin: 0.8rem 0 0; color: var(--color-muted); font-size: 0.78rem; }
+.agenda-legend { display: flex; width: min(100%, 58rem); align-items: center; gap: 0.35rem; margin: 0; color: var(--color-muted); font-size: 0.72rem; }
 .agenda-dot { width: 0.55rem; height: 0.55rem; margin-left: 0.5rem; border-radius: 50%; background: #4d9b70; }
 .agenda-dot-website { background: #5188c9; }
 .agenda-day-panel > h3 { padding: 0.2rem 0 0.7rem; }
@@ -705,7 +710,6 @@
 }
 
 @media (max-width: 620px) {
-  .agenda-layout { grid-template-columns: 1fr; }
   .admin-section-heading:has(.agenda-open-control) { align-items: flex-start; }
   .admin-title-row,
   .admin-section-heading {

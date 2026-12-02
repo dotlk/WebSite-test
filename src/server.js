@@ -282,6 +282,7 @@ async function handleApi(request, response, url) {
   }
 
   if (pathname === "/api/agenda" && method === "GET") {
+    if (!hasAdminSession(request)) return sendJson(response, 401, { error: "Entre no painel para ver a agenda." });
     const dateFrom = searchParams.get("from");
     const dateTo = searchParams.get("to");
     if (!validAgendaDate(dateFrom) || !validAgendaDate(dateTo) || dateFrom > dateTo) {

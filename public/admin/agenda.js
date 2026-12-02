@@ -60,15 +60,30 @@ function renderAgenda() {
     const dayButton = document.createElement("button");
     dayButton.type = "button";
     dayButton.className = "agenda-day";
-    dayButton.textContent = String(date.getDate());
-    dayButton.setAttribute("aria-label", fmtDate(dateText));
+    const dayNumber = document.createElement("span");
+    dayNumber.className = "agenda-day-number";
+    dayNumber.textContent = String(date.getDate());
+    dayButton.append(dayNumber);
+    const dayAppointments = agenda.appointments.filter((appointment) => appointment.date === dateText);
+    dayButton.setAttribute("aria-label", `${fmtDate(dateText)}${dayAppointments.length ? `, ${dayAppointments.length} agendamento(s)` : ""}`);
+    dayButton.title = dayAppointments.length ? `${dayAppointments.length} agendamento(s)` : fmtDate(dateText);
     dayButton.disabled = date < minimumDate || date > maximumDate;
     if (date.getMonth() !== visibleMonth.getMonth()) dayButton.classList.add("is-other-month");
     if (date < today) dayButton.classList.add("is-past");
     if (dateText === localDateString(today)) dayButton.classList.add("is-today");
     if (dateText === selectedDate) dayButton.classList.add("is-selected");
-    if (agenda.appointments.some((appointment) => appointment.date === dateText)) {
-      dayButton.classList.add("has-appointments");
+    if (dayAppointments.length) dayButton.classList.add("has-appointments");
+    dayAppointments.slice(0, 3).forEach((appointment) => {
+      const preview = document.createElement("span");
+      preview.className = `agenda-day-appointment is-${appointment.source}`;
+      preview.textContent = `${appointment.startTime} ${appointment.clientName}`;
+      dayButton.append(preview);
+    });
+    if (dayAppointments.length > 3) {
+      const more = document.createElement("span");
+      more.className = "agenda-day-more";
+      more.textContent = `+${dayAppointments.length - 3} mais`;
+      dayButton.append(more);
     }
     dayButton.addEventListener("click", () => {
       selectedDate = dateText;
@@ -208,6 +223,7 @@ appointmentForm.addEventListener("submit", (event) => {
   }).then(() => agendaDialog.close());
 });
 
+renderAgenda();
 loadAgenda().catch((error) => {
   document.querySelector("#admin-status").textContent = `Não foi possível carregar a agenda: ${error.message}`;
 });
