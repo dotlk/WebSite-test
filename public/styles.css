@@ -250,6 +250,7 @@ p {
 .hero-slide {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
   width: 100%;
@@ -260,6 +261,15 @@ p {
   background:
     radial-gradient(ellipse at 68% 35%, rgb(255 255 255 / 76%), transparent 40%),
     linear-gradient(125deg, rgb(216 216 214 / 88%), rgb(238 228 226 / 82%) 52%, rgb(229 221 206 / 88%));
+}
+
+.hero-slide > img {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .hero-slide.is-active {
@@ -280,6 +290,8 @@ p {
 }
 
 .hero-slide figcaption {
+  position: relative;
+  z-index: 1;
   margin: 0 0 1rem 1rem;
   padding: 0.55rem 0.8rem;
   border: 1px solid rgb(255 255 255 / 72%);
@@ -608,21 +620,37 @@ figure:not(.hero-slide) figcaption {
   grid-column: 1 / -1;
 }
 
+#trabalhos .portfolio-grid {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
 #trabalhos > p {
   margin-top: -0.5rem;
 }
 
-#trabalhos figure {
+#trabalhos .portfolio-grid figure {
+  position: relative;
   min-height: 16rem;
+  overflow: hidden;
   background: linear-gradient(155deg, #e8e8e6, var(--color-soft) 65%, #e8e2d8);
 }
 
-#trabalhos figure:nth-of-type(2) {
-  background: linear-gradient(155deg, #e7e5e3, var(--color-rose) 65%, #e8e5de);
+#trabalhos .portfolio-grid figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-#trabalhos figure:nth-of-type(3) {
-  background: linear-gradient(155deg, #e7e8e6, #eee9df 65%, #eadfdd);
+#trabalhos .portfolio-grid figcaption {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 footer {
@@ -698,8 +726,8 @@ footer > p {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  #trabalhos figure:last-child {
-    grid-column: 1 / -1;
+  #trabalhos .portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -768,9 +796,11 @@ footer > p {
     grid-template-columns: 1fr;
   }
 
-  #trabalhos figure,
-  #trabalhos figure:last-child {
-    grid-column: auto;
+  #trabalhos .portfolio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #trabalhos .portfolio-grid figure {
     min-height: 13rem;
   }
 

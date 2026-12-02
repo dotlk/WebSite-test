@@ -1,0 +1,12 @@
+{
+  "name": "rayn-salao-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site estático com painel administrativo local em Node.js e SQLite.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}

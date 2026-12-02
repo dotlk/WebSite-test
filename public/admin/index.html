@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Painel local para gerenciar o conteúdo do site Rayn Salão.">
+    <title>Painel administrativo | Rayn Salão</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script src="/admin/admin.js" defer></script>
+  </head>
+  <body class="admin-page">
+    <div class="ambient-background" aria-hidden="true">
+      <div class="triangle-container"></div>
+    </div>
+
+    <header class="admin-header">
+      <p><a href="/">Rayn Salão</a></p>
+      <a class="admin-back-link" href="/">Ver site público</a>
+    </header>
+
+    <main class="admin-main">
+      <div class="admin-title-row">
+        <div>
+          <p class="admin-eyebrow">Área administrativa</p>
+          <h1>Painel administrativo</h1>
+          <p>Atualize os serviços e as imagens que aparecem no site.</p>
+        </div>
+        <p class="admin-local-notice">Desenvolvimento local: o acesso ainda não tem senha.</p>
+      </div>
+
+      <section class="admin-section" aria-labelledby="titulo-gerenciar-servicos">
+        <div class="admin-section-heading">
+          <div>
+            <p class="admin-eyebrow">Conteúdo do site</p>
+            <h2 id="titulo-gerenciar-servicos">Gerenciar serviços</h2>
+            <p>Crie seções e organize os serviços em cada uma.</p>
+          </div>
+        </div>
+
+        <form class="admin-inline-form" id="category-form">
+          <label for="category-name">Nova seção</label>
+          <div class="admin-form-row">
+            <input id="category-name" name="name" type="text" maxlength="80" placeholder="Ex.: Cabelo" required>
+            <button class="admin-icon-button" type="submit" aria-label="Adicionar seção" title="Adicionar seção">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+        </form>
+
+        <div class="admin-category-tabs" id="category-list" role="tablist" aria-label="Seções de serviços"></div>
+        <div id="category-panel"></div>
+        <p class="admin-empty" id="category-empty" hidden>Nenhuma seção cadastrada. Adicione a primeira acima.</p>
+      </section>
+
+      <section class="admin-section" aria-labelledby="titulo-carrossel">
+        <div class="admin-section-heading">
+          <div>
+            <p class="admin-eyebrow">Vitrine inicial</p>
+            <h2 id="titulo-carrossel">Fotos do carrossel</h2>
+            <p>Veja as fotos e ajuste a ordem ou a legenda de cada uma.</p>
+          </div>
+        </div>
+        <form class="admin-upload-form" id="carousel-upload-form">
+          <label for="carousel-files">Adicionar fotos</label>
+          <div class="admin-form-row">
+            <input id="carousel-files" name="files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
+            <button class="admin-icon-button" type="submit" aria-label="Enviar fotos ao carrossel" title="Enviar fotos">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+          <label for="carousel-caption">Legenda (opcional)</label>
+          <input id="carousel-caption" name="caption" type="text" maxlength="160" placeholder="Uma legenda para as fotos selecionadas">
+        </form>
+        <div class="admin-image-grid" id="carousel-images" aria-live="polite"></div>
+        <p class="admin-empty" id="carousel-empty" hidden>Nenhuma foto no carrossel.</p>
+      </section>
+
+      <section class="admin-section" aria-labelledby="titulo-trabalhos-admin">
+        <div class="admin-section-heading">
+          <div>
+            <p class="admin-eyebrow">Portfólio</p>
+            <h2 id="titulo-trabalhos-admin">Trabalhos e exposições</h2>
+            <p>Veja as fotos e ajuste a ordem ou a legenda de cada uma.</p>
+          </div>
+        </div>
+        <form class="admin-upload-form" id="portfolio-upload-form">
+          <label for="portfolio-files">Adicionar fotos</label>
+          <div class="admin-form-row">
+            <input id="portfolio-files" name="files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
+            <button class="admin-icon-button" type="submit" aria-label="Enviar fotos para trabalhos e exposições" title="Enviar fotos">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+          </div>
+          <label for="portfolio-caption">Legenda (opcional)</label>
+          <input id="portfolio-caption" name="caption" type="text" maxlength="160" placeholder="Uma legenda para as fotos selecionadas">
+        </form>
+        <div class="admin-image-grid" id="portfolio-images" aria-live="polite"></div>
+        <p class="admin-empty" id="portfolio-empty" hidden>Nenhuma foto em trabalhos e exposições.</p>
+      </section>
+      <p class="admin-status" id="admin-status" role="status" aria-live="polite"></p>
+    </main>
+
+    <dialog class="admin-dialog" id="service-dialog">
+      <form id="service-form">
+        <div class="admin-dialog-heading">
+          <div>
+            <p class="admin-eyebrow">Catálogo</p>
+            <h2 id="service-dialog-title">Adicionar serviço</h2>
+          </div>
+          <button class="admin-icon-button" type="button" data-close-dialog aria-label="Fechar" title="Fechar">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <input name="id" type="hidden">
+        <label for="service-category">Seção</label>
+        <select id="service-category" name="categoryId" required></select>
+        <label for="service-name">Nome do serviço</label>
+        <input id="service-name" name="name" type="text" maxlength="100" required>
+        <label for="service-description">Descrição</label>
+        <textarea id="service-description" name="description" rows="4" maxlength="2000"></textarea>
+        <div class="admin-form-row admin-form-row-fields">
+          <div>
+            <label for="service-duration">Duração em minutos (opcional)</label>
+            <input id="service-duration" name="duration" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex.: 60">
+          </div>
+          <div>
+            <label for="service-price">Preço em reais (opcional)</label>
+            <input id="service-price" name="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50.00">
+          </div>
+        </div>
+        <p class="admin-legacy-value-note" id="service-numeric-note" hidden></p>
+        <div class="admin-dialog-actions">
+          <button class="admin-icon-button" type="button" data-close-dialog aria-label="Cancelar" title="Cancelar">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
+          <button class="admin-icon-button" type="submit" aria-label="Salvar serviço" title="Salvar serviço">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>
+          </button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

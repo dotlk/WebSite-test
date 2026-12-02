@@ -8,10 +8,11 @@
       content="Conheça os serviços de cabelo e manicure e entre em contato para agendar um horário."
     >
     <title>Atendimento de beleza</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="carousel.js" defer></script>
-    <script src="geometric-background.js" defer></script>
-    <script src="services.js" defer></script>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/js/site-content.js" defer></script>
+    <script src="/js/carousel.js" defer></script>
+    <script src="/js/geometric-background.js" defer></script>
+    <script src="/js/services.js" defer></script>
   </head>
   <body>
     <div class="ambient-background" aria-hidden="true">
@@ -41,17 +42,7 @@
           aria-roledescription="carrossel"
           aria-label="Trabalhos em destaque"
         >
-          <div class="hero-gallery-track" aria-live="off">
-            <figure class="hero-slide is-active" id="destaque-1" aria-hidden="false">
-              <figcaption>Espaço reservado para uma foto de trabalho</figcaption>
-            </figure>
-            <figure class="hero-slide" id="destaque-2" aria-hidden="true">
-              <figcaption>Espaço reservado para outra foto</figcaption>
-            </figure>
-            <figure class="hero-slide" id="destaque-3" aria-hidden="true">
-              <figcaption>Espaço reservado para mais um trabalho</figcaption>
-            </figure>
-          </div>
+          <div class="hero-gallery-track" aria-live="off" data-carousel-track></div>
 
           <article class="hero-copy">
             <p>Vitrine de trabalhos</p>
@@ -80,11 +71,7 @@
           </button>
 
           <nav class="hero-carousel-controls" aria-label="Controles da vitrine">
-            <ul>
-              <li><button type="button" data-carousel-slide="0" aria-label="Mostrar trabalho 1" aria-current="true"></button></li>
-              <li><button type="button" data-carousel-slide="1" aria-label="Mostrar trabalho 2"></button></li>
-              <li><button type="button" data-carousel-slide="2" aria-label="Mostrar trabalho 3"></button></li>
-            </ul>
+            <ul data-carousel-indicators></ul>
           </nav>
 
           <button
@@ -111,12 +98,7 @@
         <p class="services-intro">Serviços oferecidos</p>
         <div class="services-panel">
           <nav class="service-category-filter" aria-label="Filtrar serviços por categoria">
-            <ul>
-              <li><button type="button" data-service-filter="todos" aria-pressed="true">Todos</button></li>
-              <li><button type="button" data-service-filter="cabelo" aria-pressed="false">Cabelo</button></li>
-              <li><button type="button" data-service-filter="unhas" aria-pressed="false">Unhas</button></li>
-              <li><button type="button" data-service-filter="outros" aria-pressed="false">Outros</button></li>
-            </ul>
+            <ul data-service-filters></ul>
           </nav>
           <table>
             <thead>
@@ -127,20 +109,7 @@
                 <th scope="col">Preço</th>
               </tr>
             </thead>
-            <tbody>
-              <tr data-service-category="cabelo">
-                <td>Nome do serviço</td>
-                <td>Descrição a definir</td>
-                <td>Duração a definir</td>
-                <td>Preço a definir</td>
-              </tr>
-              <tr data-service-category="unhas">
-                <td>Outro serviço</td>
-                <td>Descrição a definir</td>
-                <td>Duração a definir</td>
-                <td>Preço a definir</td>
-              </tr>
-            </tbody>
+            <tbody data-services-list></tbody>
           </table>
           <p class="services-empty" data-services-empty role="status" hidden>Ainda não há serviços nesta categoria.</p>
         </div>
@@ -148,17 +117,9 @@
 
       <section id="trabalhos" aria-labelledby="titulo-trabalhos">
         <h2 id="titulo-trabalhos">Trabalhos e exposições</h2>
-        <p>Espaço reservado para uma seleção geral de trabalhos.</p>
-
-        <figure>
-          <figcaption>Espaço para uma foto ou exposição</figcaption>
-        </figure>
-        <figure>
-          <figcaption>Espaço para outra foto ou exposição</figcaption>
-        </figure>
-        <figure>
-          <figcaption>Espaço para mais um trabalho</figcaption>
-        </figure>
+        <p data-portfolio-intro>Uma seleção de trabalhos e exposições.</p>
+        <div class="portfolio-grid" data-portfolio-list></div>
+        <p class="services-empty" data-portfolio-empty hidden>Ainda não há trabalhos ou exposições publicados.</p>
       </section>
     </main>
 
