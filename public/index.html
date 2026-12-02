@@ -152,9 +152,9 @@
           <p class="booking-selected-slot" id="booking-selected-slot">Clique em um horário verde no calendário.</p>
           <p class="booking-empty" id="booking-time-empty" hidden></p>
         </section>
-        <form class="booking-form" id="public-booking-form">
-          <label>Seu nome<input name="clientName" type="text" minlength="2" maxlength="100" autocomplete="name" required></label>
-          <label>Telefone com DDD<input name="clientPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" pattern="(?:\+?55\s*)?0?(?:\(\d{2}\)|\d{2})[\s.-]*9?\d{4}[\s.-]?\d{4}" title="Informe um telefone brasileiro com DDD, por exemplo (11) 98765-4321." required></label>
+        <form class="booking-form" id="public-booking-form" novalidate>
+          <label>Seu nome<input name="clientName" type="text" maxlength="100" autocomplete="name" required></label>
+          <label class="booking-phone-field">Telefone com DDD<input class="booking-phone-input" name="clientPhone" type="tel" maxlength="15" autocomplete="tel" inputmode="tel" placeholder="(00) 0000-0000" pattern="\(\d{2}\) (?:9\d{4}|\d{4})-\d{4}" title="Use o formato (00) 0000-0000." aria-describedby="booking-phone-example booking-phone-error" required><small class="booking-field-hint" id="booking-phone-example">Formato: (00) 0000-0000</small><small class="booking-field-error" id="booking-phone-error" role="alert" hidden>Digite um telefone válido com DDD no formato indicado.</small></label>
           <fieldset class="booking-services">
             <legend>Serviços</legend>
             <p>Selecione os serviços desejados.</p>
@@ -164,6 +164,17 @@
           </fieldset>
           <button class="booking-submit" id="booking-submit" type="submit" disabled>Confirmar agendamento</button>
         </form>
+      </div>
+    </dialog>
+
+    <dialog class="booking-confirmation-dialog" id="booking-confirmation-dialog" aria-labelledby="booking-confirmation-title">
+      <div class="booking-confirmation-panel">
+        <span class="booking-confirmation-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></span>
+        <p class="booking-eyebrow">Tudo certo</p>
+        <h2 id="booking-confirmation-title">Agendamento registrado</h2>
+        <p id="booking-confirmation-details"></p>
+        <p>Para confirmar seu atendimento, entre em contato pelo WhatsApp do salão.</p>
+        <button class="booking-submit" id="booking-confirmation-close" type="button">Entendi</button>
       </div>
     </dialog>
 

@@ -5,6 +5,10 @@ const bookingSelectedSlotText = document.querySelector("#booking-selected-slot")
 const bookingForm = document.querySelector("#public-booking-form");
 const bookingSubmit = document.querySelector("#booking-submit");
 const bookingStatus = document.querySelector("#booking-status");
+const bookingPhoneInput = bookingForm.elements.clientPhone;
+const bookingPhoneError = document.querySelector("#booking-phone-error");
+const bookingConfirmationDialog = document.querySelector("#booking-confirmation-dialog");
+const bookingConfirmationDetails = document.querySelector("#booking-confirmation-details");
 const bookingServices = document.querySelector("#booking-services");
 const bookingCategories = document.querySelector("#booking-categories");
 const bookingState = { today: "", currentTime: "", maxDate: "", isOpen: false, hours: [], appointments: [] };
@@ -15,6 +19,69 @@ let bookingServiceCategories = [];
 let bookingActiveCategory = null;
 let bookingAvailabilityRequest = 0;
 const bookingSelectedServices = new Set();
+const brazilianPhonePattern = /^\(\d{2}\) (?:9\d{4}|\d{4})-\d{4}$/;
+
+function formatBrazilianPhone(value) {
+  let digits = value.replace(/\D/g, "");
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) digits = digits.slice(2);
+  digits = digits.slice(0, 11);
+  if (digits.length === 0) return "";
+  if (digits.length === 1) return `(${digits}`;
+  if (digits.length === 2) return `(${digits})`;
+
+  const areaCode = digits.slice(0, 2);
+  const localNumber = digits.slice(2);
+  const firstPartLength = localNumber.startsWith("9") ? 5 : 4;
+  const firstPart = localNumber.slice(0, firstPartLength);
+  const secondPart = localNumber.slice(firstPartLength);
+  return `(${areaCode}) ${firstPart}${secondPart ? `-${secondPart}` : ""}`;
+}
+
+function phoneCaretAfterDigits(value, digitCount) {
+  if (digitCount === 0) return 0;
+  let seen = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    if (/\d/.test(value[index])) seen += 1;
+    if (seen === digitCount) return index + 1;
+  }
+  return value.length;
+}
+
+function clearBookingPhoneError() {
+  bookingPhoneError.hidden = true;
+  bookingPhoneInput.classList.remove("is-invalid", "is-shaking");
+  bookingPhoneInput.removeAttribute("aria-invalid");
+}
+
+function showBookingPhoneError() {
+  bookingPhoneError.hidden = false;
+  bookingPhoneInput.setAttribute("aria-invalid", "true");
+  bookingPhoneInput.classList.remove("is-shaking");
+  void bookingPhoneInput.offsetWidth;
+  bookingPhoneInput.classList.add("is-invalid", "is-shaking");
+  bookingPhoneInput.addEventListener("animationend", () => {
+    bookingPhoneInput.classList.remove("is-shaking");
+  }, { once: true });
+}
+
+bookingPhoneInput.addEventListener("input", () => {
+  const previousValue = bookingPhoneInput.value;
+  const caret = bookingPhoneInput.selectionStart ?? previousValue.length;
+  const digitsBeforeCaret = (previousValue.slice(0, caret).match(/\d/g) || []).length;
+  const rawDigits = previousValue.replace(/\D/g, "");
+  const removedCountryCode = (rawDigits.length === 12 || rawDigits.length === 13) && rawDigits.startsWith("55") ? 2 : 0;
+  const formatted = formatBrazilianPhone(previousValue);
+  bookingPhoneInput.value = formatted;
+  const targetDigitCount = Math.min(formatted.replace(/\D/g, "").length, Math.max(0, digitsBeforeCaret - removedCountryCode));
+  const newCaret = phoneCaretAfterDigits(formatted, targetDigitCount);
+  bookingPhoneInput.setSelectionRange(newCaret, newCaret);
+
+  if (brazilianPhonePattern.test(formatted)) clearBookingPhoneError();
+});
+
+bookingPhoneInput.addEventListener("blur", () => {
+  if (bookingPhoneInput.value && !brazilianPhonePattern.test(bookingPhoneInput.value)) showBookingPhoneError();
+});
 
 function localDateText(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -312,9 +379,23 @@ document.querySelector("#booking-next").addEventListener("click", () => {
 bookingDialog.addEventListener("click", (event) => {
   if (event.target === bookingDialog) bookingDialog.close();
 });
+document.querySelector("#booking-confirmation-close").addEventListener("click", () => bookingConfirmationDialog.close());
+bookingConfirmationDialog.addEventListener("click", (event) => {
+  if (event.target === bookingConfirmationDialog) bookingConfirmationDialog.close();
+});
 
 bookingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const clientNameInput = bookingForm.elements.clientName;
+  if (!clientNameInput.checkValidity()) {
+    clientNameInput.reportValidity();
+    return;
+  }
+  if (!brazilianPhonePattern.test(bookingPhoneInput.value)) {
+    showBookingPhoneError();
+    bookingPhoneInput.focus();
+    return;
+  }
   if (!bookingSelectedDate || !bookingSelectedSlot || bookingSelectedServices.size === 0) {
     setBookingStatus("Escolha um horário livre e pelo menos um serviço.", true);
     return;
@@ -336,14 +417,23 @@ bookingForm.addEventListener("submit", async (event) => {
     });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || "Não foi possível concluir o agendamento.");
-    const confirmation = `Agendamento confirmado para ${displayDate(bookingSelectedDate)} das ${bookingSelectedSlot.startTime} às ${bookingSelectedSlot.endTime}.`;
+    bookingConfirmationDetails.textContent = `${displayDate(bookingSelectedDate)} · ${bookingSelectedSlot.startTime}–${bookingSelectedSlot.endTime}`;
     bookingForm.reset();
+    clearBookingPhoneError();
     bookingSelectedServices.clear();
     bookingSelectedSlot = null;
     await loadBookingMonth();
     renderBookingServices();
-    setBookingStatus(confirmation);
+    setBookingStatus();
+    bookingDialog.close();
+    bookingConfirmationDialog.showModal();
   } catch (error) {
+    if (/telefone/i.test(error.message)) {
+      setBookingStatus();
+      showBookingPhoneError();
+      bookingPhoneInput.focus();
+      return;
+    }
     await loadBookingMonth();
     setBookingStatus(error.message, true);
   } finally {
