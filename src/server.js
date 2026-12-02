@@ -185,7 +185,7 @@ async function handleApi(request, response, url) {
     const id = store.addService({
       categoryId: positiveId(body.categoryId),
       name: requiredText(body.name, "o nome do serviço", 100),
-      description: optionalText(body.description, "a descrição"),
+      description: optionalText(body.description, "a descrição", 300),
       duration: optionalNumber(body.duration, "A duração", { integer: true }),
       price: optionalNumber(body.price, "O preço"),
     });
@@ -201,7 +201,7 @@ async function handleApi(request, response, url) {
     const updated = store.updateService(id, {
       categoryId: positiveId(body.categoryId),
       name: requiredText(body.name, "o nome do serviço", 100),
-      description: optionalText(body.description, "a descrição"),
+      description: optionalText(body.description, "a descrição", 300),
       duration: optionalNumber(body.duration, "A duração", { integer: true, previousValue: current.duration }),
       price: optionalNumber(body.price, "O preço", { previousValue: current.price }),
     });

@@ -122,6 +122,12 @@
   resize: vertical;
 }
 
+.admin-field-hint {
+  margin-top: -0.4rem;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
 .admin-file-picker {
   position: relative;
   display: block;
