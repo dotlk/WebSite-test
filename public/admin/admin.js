@@ -216,7 +216,6 @@ function renderCategories() {
   panel.tabIndex = 0;
 
   const heading = element("div", "admin-category-heading");
-  heading.append(element("h3", "", activeCategory.name));
   appendActionGroup(heading, [
     iconButton("edit", "Renomear seção", () => renameCategory(activeCategory)),
     iconButton("trash", "Remover seção", () => deleteCategory(activeCategory)),
