@@ -113,6 +113,8 @@ function renderBookingCalendar() {
 
     const preview = document.createElement("div");
     preview.className = "booking-day-times";
+    const dayContent = document.createElement("div");
+    dayContent.className = "booking-day-content";
     const blocks = bookingBlocksForDate(dateText);
     blocks.forEach((block) => {
       const time = document.createElement(block.kind === "free" ? "button" : "span");
@@ -155,28 +157,28 @@ function renderBookingCalendar() {
       renderSelectedBookingDate();
       updateBookingSubmit();
     });
-    cell.append(dayButton, preview);
+    dayContent.append(dayButton, preview);
+    cell.append(dayContent);
     bookingDays.append(cell);
   }
   updateMonthControls();
 }
 
 function renderSelectedBookingDate() {
-  const heading = document.querySelector("#booking-selected-date");
   const empty = document.querySelector("#booking-time-empty");
   if (!bookingSelectedDate) {
-    heading.textContent = "Selecione um dia";
     bookingSelectedSlotText.textContent = "Clique em um horário verde no calendário.";
+    bookingSelectedSlotText.classList.remove("has-selection");
     empty.hidden = true;
     return;
   }
 
-  heading.textContent = displayDate(bookingSelectedDate);
   const blocks = bookingBlocksForDate(bookingSelectedDate);
   const hasFree = blocks.some((block) => block.kind === "free");
   bookingSelectedSlotText.textContent = bookingSelectedSlot
-    ? `Horário escolhido: ${bookingSelectedSlot.startTime}–${bookingSelectedSlot.endTime}`
+    ? `${displayDate(bookingSelectedDate)} · ${bookingSelectedSlot.startTime}–${bookingSelectedSlot.endTime}`
     : "Clique em um horário verde no calendário.";
+  bookingSelectedSlotText.classList.toggle("has-selection", Boolean(bookingSelectedSlot));
   empty.textContent = blocks.length === 0
     ? bookingState.isOpen ? "Não há horários disponíveis neste dia." : "A agenda está fechada no momento."
     : "Não há horários livres neste dia.";
