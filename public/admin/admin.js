@@ -302,7 +302,7 @@ function renderImages(section, containerId, emptyId) {
     preview.draggable = false;
     const caption = element("input", "admin-image-caption");
     caption.type = "text";
-    caption.maxLength = 80;
+    caption.maxLength = 50;
     caption.placeholder = "Adicionar legenda...";
     caption.value = image.caption || "";
     caption.dataset.savedValue = caption.value;
