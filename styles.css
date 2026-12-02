@@ -217,19 +217,22 @@ p {
 }
 
 #inicio {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(17rem, 0.95fr);
   align-items: stretch;
   gap: 0;
   min-height: clamp(30rem, 52vw, 40rem);
-  margin-top: 2rem;
+  margin-top: 0;
   overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 1.5rem;
   background: rgb(255 255 255 / 84%);
 }
 
-.hero-gallery {
+.hero-gallery { 
   position: relative;
   min-width: 0;
   min-height: 30rem;
