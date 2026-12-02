@@ -44,13 +44,12 @@
           <div class="agenda-work-hours">
             <div>
               <h3>Horário normal de trabalho</h3>
-              <p>Define a faixa permitida para abrir horários na agenda. Não abre nenhum dia automaticamente.</p>
+              <p>Os horários abertos em cada dia precisam ficar dentro dessa faixa. Deixe os dois campos vazios para desativar os dias da agenda.</p>
             </div>
             <form id="agenda-work-hours-form" class="agenda-time-form agenda-work-hours-form">
               <label>De <span class="agenda-time-picker"><select name="startHour" required aria-label="Hora de início"><option value="">Hora</option></select><span>:</span><select name="startMinute" required aria-label="Minuto de início"><option value="">Min</option></select></span></label>
               <label>Até <span class="agenda-time-picker"><select name="endHour" required aria-label="Hora de término"><option value="">Hora</option></select><span>:</span><select name="endMinute" required aria-label="Minuto de término"><option value="">Min</option></select></span></label>
             </form>
-            <label class="agenda-work-hours-toggle"><input id="agenda-work-hours-toggle" type="checkbox"> Considerar horário de trabalho</label>
           </div>
           <div class="agenda-calendar-toolbar">
             <p class="agenda-legend"><span class="agenda-dot agenda-dot-available"></span> Disponível <span class="agenda-dot agenda-dot-manual"></span> Manual <span class="agenda-dot agenda-dot-website"></span> Site</p>

@@ -516,14 +516,15 @@ function renderAgenda() {
   const workForm = document.querySelector("#agenda-work-hours-form");
   configureTimePicker(workForm, "start");
   refreshEndTimePicker(workForm);
-  document.querySelector("#agenda-work-hours-toggle").checked = agenda.workHoursEnabled;
   if (agenda.workStart) setTimePicker(workForm, "start", agenda.workStart);
   if (agenda.workEnd) setTimePicker(workForm, "end", agenda.workEnd);
-  document.querySelector("#agenda-work-hours-hint").textContent = agenda.workStart && agenda.workEnd
-    ? agenda.workHoursEnabled
-      ? `Você pode abrir vários intervalos entre ${agenda.workStart} e ${agenda.workEnd}.`
-      : "Ative a opção acima para considerar essa faixa e abrir horários nos dias."
-    : "Escolha o início e o fim da jornada para habilitar a abertura de horários.";
+  const hasWorkHours = Boolean(agenda.workStart && agenda.workEnd && agenda.workStart < agenda.workEnd);
+  document.querySelectorAll("#agenda-days .agenda-day").forEach((day) => {
+    day.classList.toggle("is-no-work-hours", !hasWorkHours);
+  });
+  document.querySelector("#agenda-work-hours-hint").textContent = hasWorkHours
+    ? `Você pode abrir vários intervalos entre ${agenda.workStart} e ${agenda.workEnd}.`
+    : "Preencha os dois horários acima para habilitar os dias da agenda.";
   const hoursForm = document.querySelector("#agenda-hours-form");
   configureTimePicker(hoursForm, "start", agenda.workStart, agenda.workEnd);
   refreshEndTimePicker(hoursForm);
@@ -531,7 +532,7 @@ function renderAgenda() {
   renderAppointments();
   if (agendaBookingPanel && !agendaBookingPanel.hidden) renderBookingWindows();
   document.querySelectorAll("#agenda-hours-form select, #agenda-hours-form button")
-    .forEach((control) => { control.disabled = !selectedDate || !agenda.workHoursEnabled || !agenda.workStart || !agenda.workEnd; });
+    .forEach((control) => { control.disabled = !selectedDate || !hasWorkHours; });
 }
 
 function setTimePicker(form, prefix, value) {
@@ -720,20 +721,19 @@ agendaBookingForm.addEventListener("submit", async (event) => {
 });
 
 const workHoursForm = document.querySelector("#agenda-work-hours-form");
-const workHoursToggle = document.querySelector("#agenda-work-hours-toggle");
-
-async function saveWorkHours(enabled = workHoursToggle.checked) {
+async function saveWorkHours() {
   const startTime = readTimePicker(workHoursForm, "start");
   const endTime = readTimePicker(workHoursForm, "end");
+  if (!startTime && !endTime) {
+    const saved = await changeAgenda("/api/agenda/work-hours", { startTime: "", endTime: "" }, "PATCH");
+    if (!saved) await loadAgenda().catch(() => {});
+    return saved;
+  }
   if (!startTime || !endTime || startTime >= endTime) {
-    if (enabled) {
-      workHoursToggle.checked = false;
-      showStatus("Escolha um início e um fim válidos antes de ativar o horário de trabalho.");
-    }
     return false;
   }
 
-  const saved = await changeAgenda("/api/agenda/work-hours", { startTime, endTime, enabled }, "PATCH");
+  const saved = await changeAgenda("/api/agenda/work-hours", { startTime, endTime }, "PATCH");
   if (!saved) await loadAgenda().catch(() => {});
   return saved;
 }
@@ -742,29 +742,14 @@ workHoursForm.addEventListener("submit", (event) => event.preventDefault());
 workHoursForm.addEventListener("change", () => {
   const startTime = readTimePicker(workHoursForm, "start");
   const endTime = readTimePicker(workHoursForm, "end");
+  if ((!startTime && !endTime) || (startTime && endTime && startTime < endTime)) {
+    window.clearTimeout(workHoursSaveTimer);
+    workHoursSaveTimer = window.setTimeout(() => saveWorkHours(), 350);
+    return;
+  }
   if (!startTime || !endTime || startTime >= endTime) return;
   window.clearTimeout(workHoursSaveTimer);
   workHoursSaveTimer = window.setTimeout(() => saveWorkHours(), 350);
-});
-workHoursToggle.addEventListener("change", async () => {
-  const enabled = workHoursToggle.checked;
-  if (!enabled) {
-    window.clearTimeout(workHoursSaveTimer);
-    if (agenda.workStart && agenda.workEnd) {
-      await changeAgenda("/api/agenda/work-hours", {
-        startTime: agenda.workStart,
-        endTime: agenda.workEnd,
-        enabled: false,
-      }, "PATCH");
-    }
-    return;
-  }
-  if (!readTimePicker(workHoursForm, "start") || !readTimePicker(workHoursForm, "end")) {
-    workHoursToggle.checked = false;
-    showStatus("Configure o horário normal de trabalho antes de ativá-lo.");
-    return;
-  }
-  await saveWorkHours(true);
 });
 
 renderAgenda();

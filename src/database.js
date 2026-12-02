@@ -333,11 +333,10 @@ function sameIds(left, right) {
 }
 
 function getAgendaSettings() {
-  const settings = database.prepare(`SELECT is_open AS isOpen, work_start AS workStart, work_end AS workEnd, work_hours_enabled AS workHoursEnabled FROM agenda_settings WHERE id = 1`).get();
+  const settings = database.prepare(`SELECT is_open AS isOpen, work_start AS workStart, work_end AS workEnd FROM agenda_settings WHERE id = 1`).get();
   return {
     ...settings,
     isOpen: Boolean(settings.isOpen),
-    workHoursEnabled: Boolean(settings.workHoursEnabled),
   };
 }
 
@@ -345,15 +344,15 @@ function setAgendaOpen(isOpen) {
   database.prepare("UPDATE agenda_settings SET is_open = ? WHERE id = 1").run(isOpen ? 1 : 0);
 }
 
-function setWorkHours(startTime, endTime, enabled) {
-  const outsideExistingAvailability = enabled && database.prepare(`
+function setWorkHours(startTime, endTime) {
+  const outsideExistingAvailability = database.prepare(`
     SELECT 1 FROM agenda_hours
     WHERE start_time < ? OR end_time > ?
     LIMIT 1
   `).get(startTime, endTime);
   if (outsideExistingAvailability) return false;
-  database.prepare("UPDATE agenda_settings SET work_start = ?, work_end = ?, work_hours_enabled = ? WHERE id = 1")
-    .run(startTime, endTime, enabled ? 1 : 0);
+  database.prepare("UPDATE agenda_settings SET work_start = ?, work_end = ? WHERE id = 1")
+    .run(startTime, endTime);
   return true;
 }
 

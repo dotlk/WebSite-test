@@ -300,13 +300,20 @@ async function handleApi(request, response, url) {
 
   if (pathname === "/api/agenda/work-hours" && method === "PATCH") {
     const body = await readJson(request);
-    if (typeof body.enabled !== "boolean") {
-      return sendJson(response, 400, { error: "Informe se o horário de trabalho deve ser considerado." });
+    if (body.startTime === "" && body.endTime === "") {
+      const saved = store.setWorkHours("", "");
+      if (!saved) {
+        return sendJson(response, 409, { error: "Remova os horários abertos antes de limpar o horário normal de trabalho." });
+      }
+      return sendJson(response, 200, store.getAgendaSettings());
+    }
+    if (!validTime(body.startTime) || !validTime(body.endTime)) {
+      return sendJson(response, 400, { error: "Preencha os dois horários de trabalho ou deixe ambos vazios." });
     }
     validateTimeRange(body);
-    const saved = store.setWorkHours(body.startTime, body.endTime, body.enabled);
+    const saved = store.setWorkHours(body.startTime, body.endTime);
     if (!saved) {
-      return sendJson(response, 409, { error: "O horário de trabalho não pode excluir intervalos que já estão abertos na agenda." });
+      return sendJson(response, 409, { error: "O horário de trabalho não pode excluir intervalos que já estão abertos na agenda. Remova-os primeiro." });
     }
     return sendJson(response, 200, store.getAgendaSettings());
   }
@@ -326,8 +333,8 @@ async function handleApi(request, response, url) {
     if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
     validateTimeRange(body);
     const { workStart, workEnd } = store.getAgendaSettings();
-    if (!store.getAgendaSettings().workHoursEnabled || !workStart || !workEnd) {
-      return sendJson(response, 409, { error: "Configure e ative o horário normal de trabalho antes de abrir a agenda." });
+    if (!workStart || !workEnd) {
+      return sendJson(response, 409, { error: "Configure o horário normal de trabalho antes de abrir a agenda." });
     }
     if (body.startTime < workStart || body.endTime > workEnd) {
       return sendJson(response, 400, { error: `O intervalo precisa ficar dentro do horário de trabalho (${workStart}–${workEnd}).` });
