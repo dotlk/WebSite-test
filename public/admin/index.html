@@ -72,7 +72,7 @@
               <button type="button" id="agenda-book-mode" aria-pressed="false">Agendar</button>
             </div>
             <div id="agenda-open-panel">
-            <div class="agenda-subsection">
+            <div class="agenda-subsection" id="agenda-open-hours-section">
               <div class="agenda-appointment-heading"><h4>Horários para abrir</h4></div>
               <p class="agenda-helper" id="agenda-work-hours-hint"></p>
               <form id="agenda-hours-form" class="agenda-time-form">
@@ -83,7 +83,7 @@
               <p class="agenda-form-error" id="agenda-hours-error" role="alert" hidden></p>
               <ul class="agenda-interval-list" id="agenda-hours-list"></ul>
             </div>
-            <div class="agenda-subsection">
+            <div class="agenda-subsection" id="agenda-existing-appointments-section">
               <div class="agenda-appointment-heading"><h4>Agendamentos existentes</h4></div>
               <div class="agenda-appointments" id="agenda-appointments"></div>
               <p class="admin-empty" id="agenda-empty" hidden>Nenhum agendamento neste dia.</p>
@@ -95,15 +95,11 @@
                 <input id="agenda-booking-client" name="clientName" type="text" maxlength="100" required placeholder="Nome da cliente">
                 <label for="agenda-booking-window">Horário livre</label>
                 <select id="agenda-booking-window" name="availableWindow" required><option value="">Escolha um horário livre</option></select>
-                <div class="agenda-time-form agenda-booking-time-fields">
-                  <label>Início <span class="agenda-time-picker"><select name="startHour" required aria-label="Hora do início do agendamento"><option value="">Hora</option></select><span>:</span><select name="startMinute" required aria-label="Minuto do início do agendamento"><option value="">Min</option></select></span></label>
-                  <label>Fim <span class="agenda-time-picker"><select name="endHour" required aria-label="Hora do fim do agendamento"><option value="">Hora</option></select><span>:</span><select name="endMinute" required aria-label="Minuto do fim do agendamento"><option value="">Min</option></select></span></label>
-                </div>
                 <p class="agenda-form-error" id="agenda-booking-error" role="alert" hidden></p>
                 <div class="agenda-booking-services">
                   <div>
                     <h4>Serviços <span>(opcional)</span></h4>
-                    <p>Selecione os serviços para documentar este agendamento.</p>
+                    <p>Selecione os serviços para documentar neste agendamento.</p>
                   </div>
                   <nav class="agenda-booking-categories" id="agenda-booking-categories" aria-label="Seções de serviços"></nav>
                   <div class="agenda-booking-service-list" id="agenda-booking-services"></div>

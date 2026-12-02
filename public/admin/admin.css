@@ -178,13 +178,13 @@
 .agenda-work-hours p { max-width: 28rem; margin: 0; color: var(--color-muted); font-size: 0.78rem; }
 .agenda-work-hours-form { gap: 1.2rem; }
 .agenda-mode-switch { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid #f0dce3; border-radius: 0.6rem; background: #fff9fb; }
+.agenda-mode-switch[hidden] { display: none; }
 .agenda-mode-switch button { min-height: 2.3rem; padding: 0.45rem 0.8rem; border: 0; border-radius: 0.4rem; color: var(--color-muted); background: transparent; font: inherit; font-size: 0.85rem; font-weight: 600; }
 .agenda-mode-switch button.is-current { color: #a94f70; background: #fbeaf0; }
 .agenda-mode-switch button:disabled { cursor: not-allowed; opacity: 0.5; }
 .agenda-booking-form { display: grid; gap: 0.65rem; }
 .agenda-booking-form > label { color: var(--color-ink); font-size: 0.88rem; font-weight: 650; }
 .agenda-booking-form > input, .agenda-booking-form > select { width: 100%; min-height: 2.7rem; padding: 0.55rem 0.7rem; border: 1px solid #e5d6dc; border-radius: 0.45rem; color: var(--color-ink); background: #fff; font: inherit; }
-.agenda-booking-time-fields { margin-top: 0.2rem; }
 .agenda-booking-services { display: grid; gap: 0.6rem; margin-top: 0.8rem; padding-top: 0.9rem; border-top: 1px solid #efedeb; }
 .agenda-booking-services h4 { margin: 0 0 0.15rem; font-size: 0.95rem; }
 .agenda-booking-services h4 span, .agenda-booking-services p { color: var(--color-muted); font-size: 0.8rem; font-weight: 400; }
@@ -192,10 +192,11 @@
 .agenda-booking-categories { display: flex; gap: 0.3rem; overflow-x: auto; border-bottom: 1px solid var(--color-line); }
 .agenda-booking-categories button { flex: 0 0 auto; padding: 0.55rem 0.75rem; border: 0; border-bottom: 2px solid transparent; color: var(--color-muted); background: transparent; font: inherit; font-size: 0.83rem; cursor: pointer; }
 .agenda-booking-categories button[aria-pressed="true"] { border-bottom-color: #d45b86; color: #a94f70; font-weight: 650; }
-.agenda-booking-service-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.45rem; }
-.agenda-booking-service-option { display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.65rem; border: 1px solid #eee5e9; border-radius: 0.5rem; color: var(--color-ink); background: #fff; cursor: pointer; }
+.agenda-booking-service-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.35rem; }
+.agenda-booking-service-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.45rem; padding: 0.45rem 0.55rem; border: 1px solid #eee5e9; border-radius: 0.45rem; color: var(--color-ink); background: #fff; cursor: pointer; }
 .agenda-booking-service-option:has(input:checked) { border-color: #d98ba5; background: #fff6f8; }
-.agenda-booking-service-option input { margin: 0.15rem 0 0; accent-color: #d45b86; }
+.admin-dialog .agenda-booking-service-option input { grid-column: 2; grid-row: 1; place-self: center; width: 1.1rem; min-height: 0; height: 1.1rem; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; accent-color: #d45b86; }
+.agenda-booking-service-option > span { grid-column: 1; grid-row: 1; min-width: 0; text-align: left; }
 .agenda-booking-service-option strong, .agenda-booking-service-option small { display: block; }
 .agenda-booking-service-option strong { font-size: 0.84rem; }
 .agenda-booking-service-option small { margin-top: 0.15rem; color: var(--color-muted); font-size: 0.75rem; }
