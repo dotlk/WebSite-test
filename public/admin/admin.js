@@ -501,16 +501,20 @@ document.querySelectorAll("[data-close-dialog]").forEach((closeButton) => {
   closeButton.addEventListener("click", () => serviceDialog.close());
 });
 
-function setupImageUpload(formId, section, inputId) {
-  const form = document.querySelector(formId);
+function setupImageUpload(section, pickerId, inputId, statusId) {
+  const picker = document.querySelector(pickerId);
   const fileInput = document.querySelector(inputId);
+  const status = document.querySelector(statusId);
+  let uploading = false;
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const files = Array.from(fileInput.files || []);
-    if (files.length === 0) return;
-    const submitButton = form.querySelector('button[type="submit"]');
-    submitButton.disabled = true;
+  async function uploadFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0 || uploading) return;
+
+    uploading = true;
+    fileInput.disabled = true;
+    picker.classList.add("is-uploading");
+    status.textContent = files.length === 1 ? "Enviando foto…" : `Enviando ${files.length} fotos…`;
 
     try {
       for (const file of files) {
@@ -521,19 +525,37 @@ function setupImageUpload(formId, section, inputId) {
           body: file,
         });
       }
-      form.reset();
+      status.textContent = files.length === 1 ? "Foto adicionada." : `${files.length} fotos adicionadas.`;
       await loadContent();
       showStatus(files.length === 1 ? "Foto adicionada." : `${files.length} fotos adicionadas.`);
     } catch (error) {
+      status.textContent = error.message;
       showStatus(error.message);
       await loadContent();
     } finally {
-      submitButton.disabled = false;
+      fileInput.value = "";
+      fileInput.disabled = false;
+      picker.classList.remove("is-uploading", "is-dragover");
+      uploading = false;
     }
+  }
+
+  fileInput.addEventListener("change", () => uploadFiles(fileInput.files));
+  picker.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    if (!uploading) picker.classList.add("is-dragover");
+  });
+  picker.addEventListener("dragleave", (event) => {
+    if (!picker.contains(event.relatedTarget)) picker.classList.remove("is-dragover");
+  });
+  picker.addEventListener("drop", (event) => {
+    event.preventDefault();
+    picker.classList.remove("is-dragover");
+    uploadFiles(event.dataTransfer.files);
   });
 }
 
-setupImageUpload("#carousel-upload-form", "carousel", "#carousel-files");
-setupImageUpload("#portfolio-upload-form", "portfolio", "#portfolio-files");
+setupImageUpload("carousel", "#carousel-dropzone", "#carousel-files", "#carousel-upload-status");
+setupImageUpload("portfolio", "#portfolio-dropzone", "#portfolio-files", "#portfolio-upload-status");
 
 loadContent().catch((error) => showStatus(`Não foi possível carregar o painel: ${error.message}`));

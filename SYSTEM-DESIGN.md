@@ -63,7 +63,7 @@ portfolio/
 - `data/site.sqlite`: conteúdo e ordem das seções, serviços e imagens.
 - `uploads/`: imagens enviadas pelo painel, criadas e servidas pelo Node.
 
-No painel, as seções de serviço são navegadas por abas horizontais. Abas, serviços e fotos podem ser reordenados por arrastar e soltar; também há suporte a `Alt` + setas pelo teclado. Legendas curtas, com até 80 caracteres, são editadas em um campo abaixo de cada foto e salvas ao sair do campo; sem legenda, a foto continua sem texto visível. As galerias públicas exibem somente as imagens. Duração é informada em minutos inteiros e preço em reais com até duas casas decimais; a API também valida os valores.
+No painel, as seções de serviço são navegadas por abas horizontais. Abas, serviços e fotos podem ser reordenados por arrastar e soltar; também há suporte a `Alt` + setas pelo teclado. Selecionar ou arrastar fotos para a área de upload inicia o envio imediatamente. Legendas curtas, com até 80 caracteres, são editadas em um campo abaixo de cada foto e salvas ao sair do campo; sem legenda, a foto continua sem texto visível. As galerias públicas exibem somente as imagens. Duração é informada em minutos inteiros e preço em reais com até duas casas decimais; a API também valida os valores.
 
 O servidor usa APIs nativas do Node, incluindo `node:sqlite`; não há pacotes externos instalados. O SQLite integrado está marcado como experimental na versão Node 22 usada durante a preparação.
 

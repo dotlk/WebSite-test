@@ -122,11 +122,85 @@
   resize: vertical;
 }
 
-.admin-upload-form input[type="file"] {
-  min-width: 0;
-  flex: 1;
+.admin-file-picker {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px dashed #cfc7bb;
+  border-radius: 0.85rem;
+  color: var(--color-ink);
+  background: linear-gradient(135deg, rgb(255 255 255 / 92%), rgb(248 244 236 / 88%));
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.admin-file-picker:hover,
+.admin-file-picker.is-dragover {
+  border-color: var(--color-accent);
+  background: #fbf7ed;
+  box-shadow: 0 8px 24px rgb(113 95 60 / 9%);
+}
+
+.admin-file-picker.is-uploading {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.admin-file-picker input[type="file"] {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.admin-file-picker input[type="file"]:disabled {
+  cursor: progress;
+}
+
+.admin-file-picker input[type="file"]:focus-visible + .admin-file-picker-content {
+  outline: 3px solid var(--color-accent-dark);
+  outline-offset: -5px;
+}
+
+.admin-file-picker-content {
+  display: grid;
+  min-height: 10.5rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.45rem;
+  padding: 1.5rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.admin-file-picker-content > svg {
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.25rem;
+  fill: none;
+  stroke: var(--color-accent-dark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.admin-file-picker-content strong {
+  color: var(--color-ink);
+  font-size: 0.98rem;
+}
+
+.admin-file-picker-content > span {
   color: var(--color-muted);
-  font: inherit;
+  font-size: 0.87rem;
+}
+
+.admin-file-picker-content .admin-file-picker-status {
+  margin-top: 0.25rem;
+  color: var(--color-accent-dark);
+  font-size: 0.77rem;
 }
 
 .admin-icon-button {

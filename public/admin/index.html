@@ -61,15 +61,17 @@
             <p>Arraste as fotos para reorganizar e adicione uma legenda curta abaixo de cada foto.</p>
           </div>
         </div>
-        <form class="admin-upload-form" id="carousel-upload-form">
-          <label for="carousel-files">Adicionar fotos</label>
-          <div class="admin-form-row">
-            <input id="carousel-files" name="files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
-            <button class="admin-icon-button" type="submit" aria-label="Enviar fotos ao carrossel" title="Enviar fotos">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-            </button>
-          </div>
-        </form>
+        <div class="admin-upload-form">
+          <label class="admin-file-picker" id="carousel-dropzone" for="carousel-files">
+            <input id="carousel-files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple aria-label="Selecionar fotos para o carrossel">
+            <span class="admin-file-picker-content">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v4h16v-4" /></svg>
+              <strong>Adicionar fotos ao carrossel</strong>
+              <span>Escolha arquivos ou arraste-os até aqui</span>
+              <span class="admin-file-picker-status" id="carousel-upload-status" role="status">JPG, PNG, GIF ou WEBP · até 8 MB por foto</span>
+            </span>
+          </label>
+        </div>
         <div class="admin-image-grid" id="carousel-images" aria-live="polite"></div>
         <p class="admin-empty" id="carousel-empty" hidden>Nenhuma foto no carrossel.</p>
       </section>
@@ -82,15 +84,17 @@
             <p>Arraste as fotos para reorganizar e adicione uma legenda curta abaixo de cada foto.</p>
           </div>
         </div>
-        <form class="admin-upload-form" id="portfolio-upload-form">
-          <label for="portfolio-files">Adicionar fotos</label>
-          <div class="admin-form-row">
-            <input id="portfolio-files" name="files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple required>
-            <button class="admin-icon-button" type="submit" aria-label="Enviar fotos para trabalhos e exposições" title="Enviar fotos">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
-            </button>
-          </div>
-        </form>
+        <div class="admin-upload-form">
+          <label class="admin-file-picker" id="portfolio-dropzone" for="portfolio-files">
+            <input id="portfolio-files" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple aria-label="Selecionar fotos para trabalhos e exposições">
+            <span class="admin-file-picker-content">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v4h16v-4" /></svg>
+              <strong>Adicionar fotos aos trabalhos e exposições</strong>
+              <span>Escolha arquivos ou arraste-os até aqui</span>
+              <span class="admin-file-picker-status" id="portfolio-upload-status" role="status">JPG, PNG, GIF ou WEBP · até 8 MB por foto</span>
+            </span>
+          </label>
+        </div>
         <div class="admin-image-grid" id="portfolio-images" aria-live="polite"></div>
         <p class="admin-empty" id="portfolio-empty" hidden>Nenhuma foto em trabalhos e exposições.</p>
       </section>
