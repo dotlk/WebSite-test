@@ -98,18 +98,17 @@ function renderBookingCalendar() {
     const dateText = localDateText(date);
     const cell = document.createElement("div");
     cell.className = "booking-day-cell";
-    const dayButton = document.createElement("button");
-    dayButton.type = "button";
-    dayButton.className = "booking-day";
-    dayButton.textContent = String(date.getDate());
+    const dayNumber = document.createElement("span");
+    dayNumber.className = "booking-day-number";
+    dayNumber.textContent = String(date.getDate());
     const lastVisibleMonth = lastVisibleBookingMonth();
     const isAfterVisibleMonth = date.getFullYear() > lastVisibleMonth.getFullYear()
       || (date.getFullYear() === lastVisibleMonth.getFullYear() && date.getMonth() > lastVisibleMonth.getMonth());
-    dayButton.disabled = dateText < bookingState.today || dateText > bookingState.maxDate || isAfterVisibleMonth;
-    dayButton.setAttribute("aria-label", displayDate(dateText));
+    const isUnavailableDate = dateText < bookingState.today || dateText > bookingState.maxDate || isAfterVisibleMonth;
+    if (isUnavailableDate) cell.classList.add("is-unavailable");
     if (date.getMonth() !== bookingVisibleMonth.getMonth()) cell.classList.add("is-other-month");
     if (dateText === bookingState.today) cell.classList.add("is-today");
-    if (dateText === bookingSelectedDate) dayButton.classList.add("is-selected");
+    if (dateText === bookingSelectedDate && bookingSelectedSlot) cell.classList.add("is-selected");
 
     const preview = document.createElement("div");
     preview.className = "booking-day-times";
@@ -143,21 +142,10 @@ function renderBookingCalendar() {
       preview.append(time);
     });
     if (blocks.length) {
-      dayButton.setAttribute("aria-label", `${displayDate(dateText)}, ${blocks.filter((block) => block.kind === "free").length} horário(s) livre(s), ${blocks.filter((block) => block.kind === "busy").length} ocupado(s)`);
+      cell.setAttribute("aria-label", `${displayDate(dateText)}, ${blocks.filter((block) => block.kind === "free").length} horário(s) livre(s), ${blocks.filter((block) => block.kind === "busy").length} ocupado(s)`);
+      cell.setAttribute("role", "group");
     }
-    dayButton.addEventListener("click", () => {
-      bookingSelectedDate = dateText;
-      bookingSelectedSlot = null;
-      if (date.getMonth() !== bookingVisibleMonth.getMonth()) {
-        bookingVisibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
-        loadBookingMonth();
-        return;
-      }
-      renderBookingCalendar();
-      renderSelectedBookingDate();
-      updateBookingSubmit();
-    });
-    dayContent.append(dayButton, preview);
+    dayContent.append(dayNumber, preview);
     cell.append(dayContent);
     bookingDays.append(cell);
   }
