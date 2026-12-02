@@ -7,7 +7,7 @@
       name="description"
       content="Conheça os serviços de cabelo e manicure e entre em contato para agendar um horário."
     >
-    <title>Atendimento de beleza</title>
+    <title>Rayn Salão — Seu estilo, sua essência</title>
     <link rel="stylesheet" href="/styles.css">
     <script src="/js/site-content.js" defer></script>
     <script src="/js/carousel.js" defer></script>
@@ -18,10 +18,44 @@
   <body>
     <div class="ambient-background" aria-hidden="true">
       <div class="triangle-container"></div>
+      <svg class="leaf-vein-art" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="leaf-metal" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#9b7027" />
+            <stop offset="0.46" stop-color="#f3d98c" />
+            <stop offset="0.72" stop-color="#bf9140" />
+            <stop offset="1" stop-color="#fff0b6" />
+          </linearGradient>
+        </defs>
+        <path class="leaf-outline" d="M72 563C115 365 251 157 551 57c-9 270-166 465-479 506Z" />
+        <path class="leaf-vein" d="M72 563C235 409 378 233 551 57M163 478c-5-90-35-151-81-188m157 107c-5-84-23-145-58-188m153 95c2-67-3-112-22-151m-42 318c81-5 139 6 190 33m-112-151c77 2 130 15 172 42m-107-150c61 4 100 17 137 42" />
+      </svg>
     </div>
 
     <header id="topo">
-      <p><a href="#topo">Rayn Salão</a></p>
+      <p class="brand">
+        <a href="#topo" aria-label="Rayn Salão, início">
+          <svg class="brand-wordmark" viewBox="0 0 820 380" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="brand-gold" x1="0" y1="0" x2="1" y2="0.25">
+                <stop offset="0" stop-color="#93651d" />
+                <stop offset="0.13" stop-color="#e5c66a" />
+                <stop offset="0.25" stop-color="#fff4bd" />
+                <stop offset="0.4" stop-color="#b58029" />
+                <stop offset="0.56" stop-color="#f5df91" />
+                <stop offset="0.69" stop-color="#fff7d0" />
+                <stop offset="0.83" stop-color="#bf913b" />
+                <stop offset="1" stop-color="#f0d37d" />
+              </linearGradient>
+            </defs>
+            <path class="brand-leaf-stem" d="M258 292C314 294 359 292 395 285" />
+            <path class="brand-leaf-outline" d="M395 285C432 257 447 216 469 174C503 109 543 77 594 64C652 49 704 51 744 30C744 103 737 163 712 207C682 260 631 277 573 258C508 238 453 269 395 285Z" />
+            <path class="brand-leaf-veins" d="M397 284C478 247 552 196 631 142C678 110 712 73 744 30M469 248C478 212 493 178 516 149M516 222C545 218 571 222 597 227C631 232 661 222 687 202M553 197C569 174 589 152 612 135M604 160C632 146 656 139 683 136M653 124C677 116 696 104 713 86" />
+            <text class="brand-wordmark-name" x="42" y="218">Rayn</text>
+            <text class="brand-wordmark-salon" x="398" y="350">salão</text>
+          </svg>
+        </a>
+      </p>
 
       <nav aria-label="Navegação principal">
         <ul>
@@ -35,7 +69,7 @@
     </header>
 
     <main id="conteudo-principal">
-      <section id="inicio" aria-labelledby="titulo-principal">
+      <section id="inicio" aria-label="Vitrine de trabalhos e agendamento">
         <div
           class="hero-gallery"
           data-carousel
@@ -46,8 +80,7 @@
           <div class="hero-gallery-track" aria-live="off" data-carousel-track></div>
 
           <article class="hero-copy">
-            <p>Vitrine de trabalhos</p>
-            <h1 id="titulo-principal">Beleza e cuidado para você</h1>
+            <p class="hero-eyebrow">RAYN SALÃO · CUIDADO PENSADO PARA VOCÊ</p>
           </article>
 
           <button
@@ -75,28 +108,19 @@
             <ul data-carousel-indicators></ul>
           </nav>
 
-          <button
-            class="hero-carousel-toggle"
-            type="button"
-            data-carousel-toggle
-            aria-label="Pausar apresentação"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
-              <path d="M8 5v14M16 5v14" />
-            </svg>
-          </button>
         </div>
 
         <aside aria-labelledby="titulo-agendamento">
+          <p class="booking-eyebrow">AGENDA ONLINE · UM MOMENTO SÓ SEU</p>
           <h2 id="titulo-agendamento">Agende seu horário</h2>
-          <p>Escolha um horário disponível e reserve seu atendimento.</p>
-          <p><button class="booking-launcher" id="booking-open" type="button">Agendar</button></p>
+          <p>Escolha um horário livre e reserve seu momento de cuidado.</p>
+          <p><button class="booking-launcher" id="booking-open" type="button"><span class="booking-launcher-label">Agendar horário</span><span class="booking-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span></button></p>
         </aside>
       </section>
 
       <section id="servicos" aria-labelledby="titulo-servicos">
         <h2 id="titulo-servicos">Serviços</h2>
-        <p class="services-intro">Serviços oferecidos</p>
+        <p class="services-intro">Encontre o cuidado ideal para você.</p>
         <div class="services-panel">
           <nav class="service-category-filter" aria-label="Seções de serviços">
             <div data-service-filters role="tablist" aria-label="Navegar pelas seções de serviços"></div>
@@ -119,8 +143,8 @@
       </section>
 
       <section id="trabalhos" aria-labelledby="titulo-trabalhos">
-        <h2 id="titulo-trabalhos">Trabalhos e exposições</h2>
-        <p data-portfolio-intro>Uma seleção de trabalhos e exposições.</p>
+        <h2 id="titulo-trabalhos">Trabalhos</h2>
+        <p data-portfolio-intro>Uma seleção de trabalhos.</p>
         <div class="portfolio-grid" data-portfolio-list></div>
         <p class="services-empty" data-portfolio-empty hidden>Ainda não há trabalhos ou exposições publicados.</p>
       </section>

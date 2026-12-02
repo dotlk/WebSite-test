@@ -9,7 +9,6 @@
     const controls = carousel.querySelector(".hero-carousel-controls");
     const previousButton = carousel.querySelector("[data-carousel-previous]");
     const nextButton = carousel.querySelector("[data-carousel-next]");
-    const toggleButton = carousel.querySelector("[data-carousel-toggle]");
 
     if (track.children.length === 0) {
       const placeholder = document.createElement("figure");
@@ -32,7 +31,7 @@
       indicator.type = "button";
       indicator.dataset.carouselSlide = String(index);
       indicator.setAttribute("aria-label", `Mostrar trabalho ${index + 1}`);
-      indicator.addEventListener("click", () => showSlide(index));
+      indicator.addEventListener("click", () => showSlide(index, index >= activeIndex ? 1 : -1));
       item.append(indicator);
       indicatorList.append(item);
     });
@@ -41,48 +40,52 @@
     const hasMultipleSlides = slides.length > 1;
     previousButton.hidden = !hasMultipleSlides;
     nextButton.hidden = !hasMultipleSlides;
-    toggleButton.hidden = !hasMultipleSlides;
     controls.hidden = !hasMultipleSlides;
 
-    function showSlide(index) {
-      activeIndex = (index + slides.length) % slides.length;
-      slides.forEach((slide, slideIndex) => {
-        const isActive = slideIndex === activeIndex;
-        slide.classList.toggle("is-active", isActive);
-        slide.setAttribute("aria-hidden", String(!isActive));
+    slides.forEach((slide) => {
+      slide.addEventListener("animationend", (event) => {
+        if (event.target !== slide) return;
+        slides.forEach((item) => item.classList.remove("is-underlay", "is-entering", "arrive-from-right", "arrive-from-left"));
       });
+    });
+
+    function showSlide(index, direction = 1) {
+      const previousIndex = activeIndex;
+      const nextIndex = (index + slides.length) % slides.length;
+      const shouldAnimate = nextIndex !== previousIndex && !reduceMotion.matches;
+
+      slides.forEach((slide, slideIndex) => {
+        slide.classList.remove("is-active", "is-underlay", "is-entering", "arrive-from-right", "arrive-from-left");
+        slide.setAttribute("aria-hidden", String(slideIndex !== nextIndex));
+        if (slideIndex === previousIndex && shouldAnimate) {
+          slide.classList.add("is-underlay");
+        }
+        if (slideIndex === nextIndex) {
+          slide.classList.add("is-active");
+          if (shouldAnimate) {
+            slide.classList.add("is-entering", direction < 0 ? "arrive-from-left" : "arrive-from-right");
+          }
+        }
+      });
+
+      activeIndex = nextIndex;
       indicators.forEach((indicator, slideIndex) => {
         if (slideIndex === activeIndex) indicator.setAttribute("aria-current", "true");
         else indicator.removeAttribute("aria-current");
       });
     }
 
-    function updateToggle() {
-      const label = isPaused ? "Retomar apresentação" : "Pausar apresentação";
-      const iconPath = toggleButton.querySelector("svg path");
-      toggleButton.setAttribute("aria-label", label);
-      iconPath.setAttribute("d", isPaused ? "M8 5l11 7-11 7z" : "M8 5v14M16 5v14");
-    }
-
-    previousButton.addEventListener("click", () => showSlide(activeIndex - 1));
-    nextButton.addEventListener("click", () => showSlide(activeIndex + 1));
-    toggleButton.addEventListener("click", () => {
-      isPaused = !isPaused;
-      updateToggle();
-    });
+    previousButton.addEventListener("click", () => showSlide(activeIndex - 1, -1));
+    nextButton.addEventListener("click", () => showSlide(activeIndex + 1, 1));
     reduceMotion.addEventListener("change", (event) => {
-      if (event.matches) {
-        isPaused = true;
-        updateToggle();
-      }
+      if (event.matches) isPaused = true;
     });
 
     window.setInterval(() => {
-      if (hasMultipleSlides && !isPaused && !document.hidden) showSlide(activeIndex + 1);
+      if (hasMultipleSlides && !isPaused && !document.hidden) showSlide(activeIndex + 1, 1);
     }, 7000);
 
     showSlide(0);
-    updateToggle();
   }
 
   window.addEventListener("site:content-loaded", initializeCarousel, { once: true });
