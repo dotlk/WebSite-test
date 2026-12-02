@@ -39,7 +39,10 @@ database.exec(`
 
   CREATE TABLE IF NOT EXISTS agenda_settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
-    is_open INTEGER NOT NULL DEFAULT 1
+    is_open INTEGER NOT NULL DEFAULT 1,
+    work_start TEXT NOT NULL DEFAULT '',
+    work_end TEXT NOT NULL DEFAULT '',
+    work_hours_enabled INTEGER NOT NULL DEFAULT 0
   );
   INSERT OR IGNORE INTO agenda_settings (id, is_open) VALUES (1, 1);
 
@@ -49,14 +52,6 @@ database.exec(`
     start_time TEXT NOT NULL,
     end_time TEXT NOT NULL,
     UNIQUE(date, start_time, end_time)
-  );
-
-  CREATE TABLE IF NOT EXISTS agenda_blocks (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    date TEXT NOT NULL,
-    start_time TEXT NOT NULL,
-    end_time TEXT NOT NULL,
-    label TEXT NOT NULL DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS appointments (
@@ -74,6 +69,18 @@ database.exec(`
     UNIQUE(date, start_time)
   );
 `);
+
+const agendaSettingColumns = database.prepare("PRAGMA table_info(agenda_settings)").all()
+  .map(({ name }) => name);
+if (!agendaSettingColumns.includes("work_start")) {
+  database.exec("ALTER TABLE agenda_settings ADD COLUMN work_start TEXT NOT NULL DEFAULT ''");
+}
+if (!agendaSettingColumns.includes("work_end")) {
+  database.exec("ALTER TABLE agenda_settings ADD COLUMN work_end TEXT NOT NULL DEFAULT ''");
+}
+if (!agendaSettingColumns.includes("work_hours_enabled")) {
+  database.exec("ALTER TABLE agenda_settings ADD COLUMN work_hours_enabled INTEGER NOT NULL DEFAULT 0");
+}
 
 function ensurePositionColumn(table) {
   const hasPosition = database.prepare(`PRAGMA table_info(${table})`)
@@ -326,18 +333,34 @@ function sameIds(left, right) {
 }
 
 function getAgendaSettings() {
-  return { isOpen: Boolean(database.prepare("SELECT is_open FROM agenda_settings WHERE id = 1").get().is_open) };
+  const settings = database.prepare(`SELECT is_open AS isOpen, work_start AS workStart, work_end AS workEnd, work_hours_enabled AS workHoursEnabled FROM agenda_settings WHERE id = 1`).get();
+  return {
+    ...settings,
+    isOpen: Boolean(settings.isOpen),
+    workHoursEnabled: Boolean(settings.workHoursEnabled),
+  };
 }
 
 function setAgendaOpen(isOpen) {
   database.prepare("UPDATE agenda_settings SET is_open = ? WHERE id = 1").run(isOpen ? 1 : 0);
 }
 
+function setWorkHours(startTime, endTime, enabled) {
+  const outsideExistingAvailability = enabled && database.prepare(`
+    SELECT 1 FROM agenda_hours
+    WHERE start_time < ? OR end_time > ?
+    LIMIT 1
+  `).get(startTime, endTime);
+  if (outsideExistingAvailability) return false;
+  database.prepare("UPDATE agenda_settings SET work_start = ?, work_end = ?, work_hours_enabled = ? WHERE id = 1")
+    .run(startTime, endTime, enabled ? 1 : 0);
+  return true;
+}
+
 function listAgenda(dateFrom, dateTo) {
   return {
     ...getAgendaSettings(),
     hours: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime FROM agenda_hours WHERE date BETWEEN ? AND ? ORDER BY date, start_time`).all(dateFrom, dateTo),
-    blocks: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime, label FROM agenda_blocks WHERE date BETWEEN ? AND ? ORDER BY date, start_time`).all(dateFrom, dateTo),
     appointments: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime, source, status, client_name AS clientName, client_phone AS clientPhone, service_name AS serviceName, notes FROM appointments WHERE date BETWEEN ? AND ? AND status != 'cancelled' ORDER BY date, start_time`).all(dateFrom, dateTo),
   };
 }
@@ -353,29 +376,12 @@ function removeAgendaHours(id) {
   return database.prepare("DELETE FROM agenda_hours WHERE id = ?").run(id).changes > 0;
 }
 
-function removeAgendaHoursForDate(date) {
-  return database.prepare("DELETE FROM agenda_hours WHERE date = ?").run(date).changes;
-}
-
-function addAgendaBlock(date, startTime, endTime, label) {
-  const overlap = database.prepare(`SELECT 1 FROM appointments WHERE date = ? AND status != 'cancelled' AND start_time < ? AND end_time > ? LIMIT 1`)
-    .get(date, endTime, startTime);
-  if (overlap) return null;
-  return Number(database.prepare("INSERT INTO agenda_blocks (date, start_time, end_time, label) VALUES (?, ?, ?, ?)").run(date, startTime, endTime, label).lastInsertRowid);
-}
-
-function removeAgendaBlock(id) {
-  return database.prepare("DELETE FROM agenda_blocks WHERE id = ?").run(id).changes > 0;
-}
-
 function createAppointment({ date, startTime, endTime, source, status = "confirmed", clientName, clientPhone = "", serviceName, notes = "" }) {
   const collision = database.prepare(`
     SELECT 1 FROM appointments WHERE date = ? AND status != 'cancelled'
       AND start_time < ? AND end_time > ?
-    UNION ALL
-    SELECT 1 FROM agenda_blocks WHERE date = ? AND start_time < ? AND end_time > ?
     LIMIT 1
-  `).get(date, endTime, startTime, date, endTime, startTime);
+  `).get(date, endTime, startTime);
   if (collision) return null;
   try {
     return Number(database.prepare(`INSERT INTO appointments (date, start_time, end_time, source, status, client_name, client_phone, service_name, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -391,7 +397,6 @@ function removeAppointment(id) {
 }
 
 module.exports = {
-  addAgendaBlock,
   addAgendaHours,
   addCategory,
   addImage,
@@ -402,9 +407,7 @@ module.exports = {
   listContent,
   listAgenda,
   removeCategory,
-  removeAgendaBlock,
   removeAgendaHours,
-  removeAgendaHoursForDate,
   removeAppointment,
   removeImage,
   removeService,
@@ -414,5 +417,6 @@ module.exports = {
   updateService,
   getAgendaSettings,
   setAgendaOpen,
+  setWorkHours,
   uploadsDirectory,
 };

@@ -39,10 +39,23 @@
             <h2 id="titulo-agenda">Agenda</h2>
             <p>Defina os horários disponíveis, bloqueie períodos e registre atendimentos.</p>
           </div>
-          <label class="agenda-open-control"><input id="agenda-open" type="checkbox"> Aceitar agendamentos pelo site</label>
         </div>
         <div class="agenda-layout">
-          <p class="agenda-legend"><span class="agenda-dot agenda-dot-manual"></span> Manual <span class="agenda-dot agenda-dot-website"></span> Site</p>
+          <div class="agenda-work-hours">
+            <div>
+              <h3>Horário normal de trabalho</h3>
+              <p>Define a faixa permitida para abrir horários na agenda. Não abre nenhum dia automaticamente.</p>
+            </div>
+            <form id="agenda-work-hours-form" class="agenda-time-form agenda-work-hours-form">
+              <label>De <span class="agenda-time-picker"><select name="startHour" required aria-label="Hora de início"><option value="">Hora</option></select><span>:</span><select name="startMinute" required aria-label="Minuto de início"><option value="">Min</option></select></span></label>
+              <label>Até <span class="agenda-time-picker"><select name="endHour" required aria-label="Hora de término"><option value="">Hora</option></select><span>:</span><select name="endMinute" required aria-label="Minuto de término"><option value="">Min</option></select></span></label>
+            </form>
+            <label class="agenda-work-hours-toggle"><input id="agenda-work-hours-toggle" type="checkbox"> Considerar horário de trabalho</label>
+          </div>
+          <div class="agenda-calendar-toolbar">
+            <p class="agenda-legend"><span class="agenda-dot agenda-dot-manual"></span> Manual <span class="agenda-dot agenda-dot-website"></span> Site</p>
+            <label class="agenda-open-control"><input id="agenda-open" type="checkbox"> Aceitar agendamentos pelo site</label>
+          </div>
           <div class="agenda-calendar">
             <div class="agenda-calendar-heading">
               <button class="admin-icon-button" id="agenda-prev" type="button" aria-label="Mês anterior" title="Mês anterior"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg></button>
@@ -52,33 +65,30 @@
             <div class="agenda-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
             <div class="agenda-days" id="agenda-days"></div>
           </div>
+          <dialog class="admin-dialog agenda-day-dialog" id="agenda-day-dialog">
           <div class="agenda-day-panel">
-            <h3 id="agenda-selected-date"></h3>
+            <div class="agenda-day-dialog-heading"><h3 id="agenda-selected-date"></h3><button class="admin-icon-button" id="agenda-day-close" type="button" aria-label="Fechar agenda do dia" title="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
+            <div class="agenda-mode-switch" role="group" aria-label="Ação para este dia">
+              <button type="button" class="is-current" aria-pressed="true">Abrir agenda</button>
+              <button type="button" disabled title="Essa opção será feita depois">Agendar</button>
+            </div>
             <div class="agenda-subsection">
-              <div class="agenda-appointment-heading"><h4>Horários disponíveis</h4><button class="admin-icon-button" id="agenda-close-day" type="button" aria-label="Fechar agenda neste dia" title="Fechar agenda neste dia"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button></div>
+              <div class="agenda-appointment-heading"><h4>Horários para abrir</h4></div>
+              <p class="agenda-helper" id="agenda-work-hours-hint"></p>
               <form id="agenda-hours-form" class="agenda-time-form">
-                <label>De <input name="startTime" type="time" required></label>
-                <label>Até <input name="endTime" type="time" required></label>
+                <label>De <span class="agenda-time-picker"><select name="startHour" required aria-label="Hora de início"><option value="">Hora</option></select><span>:</span><select name="startMinute" required aria-label="Minuto de início"><option value="">Min</option></select></span></label>
+                <label>Até <span class="agenda-time-picker"><select name="endHour" required aria-label="Hora de término"><option value="">Hora</option></select><span>:</span><select name="endMinute" required aria-label="Minuto de término"><option value="">Min</option></select></span></label>
                 <button class="admin-icon-button" type="submit" aria-label="Adicionar horário" title="Adicionar horário"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
               </form>
               <ul class="agenda-interval-list" id="agenda-hours-list"></ul>
             </div>
             <div class="agenda-subsection">
-              <h4>Bloquear horário</h4>
-              <form id="agenda-block-form" class="agenda-time-form">
-                <label>De <input name="startTime" type="time" required></label>
-                <label>Até <input name="endTime" type="time" required></label>
-                <input name="label" type="text" maxlength="80" placeholder="Motivo (opcional)" aria-label="Motivo do bloqueio">
-                <button class="admin-icon-button" type="submit" aria-label="Bloquear horário" title="Bloquear horário"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
-              </form>
-              <ul class="agenda-interval-list" id="agenda-blocks-list"></ul>
-            </div>
-            <div class="agenda-subsection">
-              <div class="agenda-appointment-heading"><h4>Agendamentos</h4><button class="admin-icon-button" id="agenda-add-appointment" type="button" aria-label="Adicionar agendamento manual" title="Adicionar agendamento manual"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button></div>
+              <div class="agenda-appointment-heading"><h4>Agendamentos existentes</h4></div>
               <div class="agenda-appointments" id="agenda-appointments"></div>
               <p class="admin-empty" id="agenda-empty" hidden>Nenhum agendamento neste dia.</p>
             </div>
           </div>
+          </dialog>
         </div>
       </section>
 
@@ -182,17 +192,6 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>
           </button>
         </div>
-      </form>
-    </dialog>
-    <dialog class="admin-dialog" id="appointment-dialog">
-      <form id="appointment-form">
-        <div class="admin-dialog-heading"><div><p class="admin-eyebrow">Agenda</p><h2>Novo agendamento</h2></div><button class="admin-icon-button" type="button" data-close-appointment aria-label="Fechar" title="Fechar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
-        <label for="appointment-name">Nome da cliente</label><input id="appointment-name" name="clientName" maxlength="100" required>
-        <label for="appointment-phone">Telefone</label><input id="appointment-phone" name="clientPhone" type="tel" maxlength="30">
-        <label for="appointment-service">Serviço</label><input id="appointment-service" name="serviceName" maxlength="100" required>
-        <div class="admin-form-row admin-form-row-fields"><div><label for="appointment-start">Início</label><input id="appointment-start" name="startTime" type="time" required></div><div><label for="appointment-end">Fim</label><input id="appointment-end" name="endTime" type="time" required></div></div>
-        <label for="appointment-notes">Observações</label><textarea id="appointment-notes" name="notes" maxlength="500" rows="3"></textarea>
-        <div class="admin-dialog-actions"><button class="admin-icon-button" type="button" data-close-appointment aria-label="Cancelar" title="Cancelar"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg></button><button class="admin-icon-button" type="submit" aria-label="Salvar agendamento" title="Salvar agendamento"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg></button></div>
       </form>
     </dialog>
   </body>

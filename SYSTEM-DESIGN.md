@@ -79,9 +79,8 @@ O servidor usa APIs nativas do Node, incluindo `node:sqlite`; não há pacotes e
 | `categories` | Nome e posição das seções de serviços |
 | `services` | Seção, nome, descrição, duração, preço e posição |
 | `images` | Área (`carousel` ou `portfolio`), nome do arquivo, legenda e posição |
-| `agenda_settings` | Estado geral aberto/fechado para novos agendamentos |
+| `agenda_settings` | Estado geral aberto/fechado e horário normal de trabalho |
 | `agenda_hours` | Intervalos de atendimento reserváveis por data |
-| `agenda_blocks` | Intervalos indisponíveis por data |
 | `appointments` | Agendamentos, origem (site/manual), cliente, serviço e situação |
 
 O painel mostra miniaturas nas duas galerias e oferece ações para editar legendas, remover imagens e movê-las para cima ou para baixo. As mesmas ações de ordenação existem para seções e serviços. A ordem é salva na coluna `position` do SQLite, junto com os dados de cada item; novos registros entram no fim da lista correspondente. A API valida que uma reorganização contenha exatamente os itens daquela lista, evitando perder ou duplicar itens por um envio incompleto.
@@ -112,7 +111,7 @@ O servidor pode ser configurado pela variável `PORT`; continua limitado ao loop
 - `.env` contém segredos locais e é ignorado pelo Git. Na hospedagem, os mesmos valores devem ser configurados como variáveis secretas do servidor; o site deve usar HTTPS.
 - O servidor continua limitado ao loopback local nesta etapa; a hospedagem pública ainda não está configurada.
 - Uploads aceitam JPG, PNG, GIF e WEBP com limite de 8 MB por arquivo. Legendas podem ser alteradas depois do envio.
-- A agenda administrativa aparece acima dos serviços: navega entre datas de até dois meses atrás e um mês à frente, permite abrir/fechar novos agendamentos do site, definir intervalos disponíveis, bloquear horários e registrar/cancelar atendimentos manuais. Agendamentos manuais aparecem em verde e os do site em azul.
+- A agenda administrativa aparece acima dos serviços: navega entre datas de até dois meses atrás e os dois próximos meses, destaca o dia atual e abre as configurações ao clicar numa data. O horário normal de trabalho fica salvo como referência; os intervalos liberados em cada dia precisam ficar dentro dele. A opção “Abrir agenda” permite criar vários intervalos por dia. A opção “Agendar” ainda não está implementada; a agenda continua mostrando registros existentes, com manuais em verde e reservas do site em azul.
 - A agenda e os dados de clientes ficam apenas no SQLite local nesta etapa. A interface pública para reservas e as confirmações automáticas por WhatsApp ainda não estão conectadas.
 - Faça cópia das pastas `data/` e `uploads/` para preservar conteúdo local; ambas não são versionadas.
 

@@ -298,40 +298,38 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, store.getAgendaSettings());
   }
 
+  if (pathname === "/api/agenda/work-hours" && method === "PATCH") {
+    const body = await readJson(request);
+    if (typeof body.enabled !== "boolean") {
+      return sendJson(response, 400, { error: "Informe se o horário de trabalho deve ser considerado." });
+    }
+    validateTimeRange(body);
+    const saved = store.setWorkHours(body.startTime, body.endTime, body.enabled);
+    if (!saved) {
+      return sendJson(response, 409, { error: "O horário de trabalho não pode excluir intervalos que já estão abertos na agenda." });
+    }
+    return sendJson(response, 200, store.getAgendaSettings());
+  }
+
   if (pathname === "/api/agenda/hours" && method === "POST") {
     const body = await readJson(request);
     if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
     validateTimeRange(body);
+    const { workStart, workEnd } = store.getAgendaSettings();
+    if (!store.getAgendaSettings().workHoursEnabled || !workStart || !workEnd) {
+      return sendJson(response, 409, { error: "Configure e ative o horário normal de trabalho antes de abrir a agenda." });
+    }
+    if (body.startTime < workStart || body.endTime > workEnd) {
+      return sendJson(response, 400, { error: `O intervalo precisa ficar dentro do horário de trabalho (${workStart}–${workEnd}).` });
+    }
     const id = store.addAgendaHours(body.date, body.startTime, body.endTime);
     if (!id) return sendJson(response, 409, { error: "Esse horário sobrepõe outro intervalo disponível." });
     return sendJson(response, 201, { id });
   }
 
-  const agendaHoursDateMatch = pathname.match(/^\/api\/agenda\/hours\/date\/(\d{4}-\d{2}-\d{2})$/);
-  if (agendaHoursDateMatch && method === "DELETE") {
-    if (!validAgendaDate(agendaHoursDateMatch[1])) return sendJson(response, 400, { error: "Data inválida." });
-    store.removeAgendaHoursForDate(agendaHoursDateMatch[1]);
-    return sendJson(response, 200, { deleted: true });
-  }
-
   const agendaHoursMatch = pathname.match(/^\/api\/agenda\/hours\/(\d+)$/);
   if (agendaHoursMatch && method === "DELETE") {
     const deleted = store.removeAgendaHours(positiveId(agendaHoursMatch[1]));
-    return sendJson(response, deleted ? 200 : 404, { deleted });
-  }
-
-  if (pathname === "/api/agenda/blocks" && method === "POST") {
-    const body = await readJson(request);
-    if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
-    validateTimeRange(body);
-    const id = store.addAgendaBlock(body.date, body.startTime, body.endTime, optionalText(body.label, "a observação", 80));
-    if (!id) return sendJson(response, 409, { error: "Não é possível bloquear um horário que já tem agendamento." });
-    return sendJson(response, 201, { id });
-  }
-
-  const agendaBlockMatch = pathname.match(/^\/api\/agenda\/blocks\/(\d+)$/);
-  if (agendaBlockMatch && method === "DELETE") {
-    const deleted = store.removeAgendaBlock(positiveId(agendaBlockMatch[1]));
     return sendJson(response, deleted ? 200 : 404, { deleted });
   }
 
