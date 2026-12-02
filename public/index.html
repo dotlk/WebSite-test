@@ -18,7 +18,7 @@
   <body>
     <div class="ambient-background" aria-hidden="true">
       <div class="triangle-container"></div>
-      <svg class="leaf-vein-art" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+      <svg class="leaf-vein-art leaf-vein-art--upper" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="leaf-metal" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stop-color="#9b7027" />
@@ -26,10 +26,16 @@
             <stop offset="0.72" stop-color="#bf9140" />
             <stop offset="1" stop-color="#fff0b6" />
           </linearGradient>
+          <symbol id="leaf-sprig" viewBox="0 0 640 640">
+            <path class="leaf-stem" d="M62 590C190 484 323 310 578 54" />
+            <path class="leaf-outline" d="M177 496C117 478 82 431 77 370C134 393 173 438 177 496ZM253 420C304 437 364 420 411 382C358 360 300 374 253 420ZM329 335C275 300 253 246 268 186C323 224 348 276 329 335ZM413 250C460 269 520 249 564 209C510 187 454 203 413 250ZM493 158C458 119 461 66 493 20C534 63 541 115 493 158Z" />
+            <path class="leaf-vein" d="M62 590C210 458 372 286 578 54M177 496C151 448 116 405 77 370M253 420C302 403 357 390 411 382M329 335C313 281 293 231 268 186M413 250C463 232 513 219 564 209M493 158C487 111 487 65 493 20" />
+          </symbol>
         </defs>
-        <path class="leaf-outline" d="M72 563C115 365 251 157 551 57c-9 270-166 465-479 506Z" />
-        <path class="leaf-vein" d="M72 563C235 409 378 233 551 57M163 478c-5-90-35-151-81-188m157 107c-5-84-23-145-58-188m153 95c2-67-3-112-22-151m-42 318c81-5 139 6 190 33m-112-151c77 2 130 15 172 42m-107-150c61 4 100 17 137 42" />
+        <use href="#leaf-sprig" />
       </svg>
+      <svg class="leaf-vein-art leaf-vein-art--middle" viewBox="0 0 640 640" aria-hidden="true" focusable="false"><use href="#leaf-sprig" /></svg>
+      <svg class="leaf-vein-art leaf-vein-art--lower" viewBox="0 0 640 640" aria-hidden="true" focusable="false"><use href="#leaf-sprig" /></svg>
     </div>
 
     <header id="topo">
@@ -94,7 +100,11 @@
           <p class="booking-eyebrow">AGENDA ONLINE · UM MOMENTO SÓ SEU</p>
           <h2 id="titulo-agendamento">Agende seu horário</h2>
           <p>Escolha um horário livre e reserve seu momento de cuidado.</p>
-          <p><button class="booking-launcher" id="booking-open" type="button"><span class="booking-launcher-label">Agendar horário</span><span class="booking-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span></button></p>
+          <p class="booking-action"><button class="booking-launcher" id="booking-open" type="button"><span class="booking-launcher-label">Agendar horário</span><span class="booking-launcher-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></span></button></p>
+          <div class="booking-location">
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+            <p><span class="booking-location-label">Nosso endereço</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Estrada+do+Itanhang%C3%A1+2930+Muzema" target="_blank" rel="noopener noreferrer">Estrada do Itanhangá, 2930 · Muzema <span>Ver no mapa ↗</span></a></p>
+          </div>
         </aside>
       </section>
 
@@ -195,8 +205,8 @@
     <footer>
       <section id="localizacao" aria-labelledby="titulo-localizacao">
         <h2 id="titulo-localizacao">Localização</h2>
-        <p>Região de atendimento a definir.</p>
-        <p>O endereço e as instruções para chegar serão informados após o agendamento.</p>
+        <p>Estrada do Itanhangá, 2930 · Muzema</p>
+        <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Estrada+do+Itanhang%C3%A1+2930+Muzema" target="_blank" rel="noopener noreferrer">Ver no Google Maps</a></p>
       </section>
 
       <section id="contato" aria-labelledby="titulo-contato">
