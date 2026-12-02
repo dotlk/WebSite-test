@@ -1,6 +1,6 @@
 # Site público e painel administrativo
 
-**Status:** arquitetura local implementada para desenvolvimento. A autenticação ainda está fora do escopo desta etapa.
+**Status:** site, painel local e autenticação por senha implementados para desenvolvimento. A hospedagem pública ainda será escolhida.
 
 ## Objetivo atual
 
@@ -10,7 +10,7 @@ Manter o site público e permitir editar localmente:
 - Fotos do carrossel.
 - Fotos de trabalhos e exposições.
 
-O painel ainda não tem login. O servidor escuta somente em `127.0.0.1`, então esta versão é para uso no próprio computador durante o desenvolvimento. Não a publique na internet antes de adicionar autenticação e revisar a segurança.
+O servidor escuta somente em `127.0.0.1`, então esta versão é para uso no próprio computador durante o desenvolvimento. O painel já exige senha localmente; a hospedagem e sua configuração segura ainda precisam ser definidas antes do acesso remoto.
 
 ## Arquitetura
 
@@ -36,7 +36,9 @@ portfolio/
 │   ├── admin/
 │   │   ├── index.html       # Painel administrativo (/admin/)
 │   │   ├── admin.css        # Estilos do painel
-│   │   └── admin.js         # Interações do painel
+│   │   ├── admin.js         # Interações do painel
+│   │   ├── login.html       # Tela de entrada do painel
+│   │   └── login.js         # Envio da senha e redirecionamento
 │   └── js/
 │       ├── site-content.js  # Busca e desenha os dados públicos
 │       ├── services.js      # Filtro de serviços
@@ -45,6 +47,9 @@ portfolio/
 ├── src/                     # Código executado no servidor Node
 │   ├── server.js            # Rotas HTTP, API e arquivos públicos
 │   └── database.js          # Acesso ao SQLite e aos uploads
+├── scripts/
+│   └── setup-admin.js       # Configura a senha local sem dependências externas
+├── .env                     # Hash da senha e segredo de sessão; ignorado pelo Git
 ├── data/                    # Criada localmente; SQLite, ignorado pelo Git
 ├── uploads/                 # Criada localmente; fotos, ignoradas pelo Git
 ├── package.json             # Comando para iniciar o servidor
@@ -86,21 +91,26 @@ Ao remover uma seção, seus serviços são removidos pelo vínculo em cascata. 
 Requisito: Node.js 22.5 ou superior.
 
 ```sh
+npm run setup:admin
 npm start
 ```
 
-Abra `http://localhost:3000` para o site e `http://localhost:3000/admin/` para o painel. Encerre o servidor com `Ctrl+C`. Os dados ficam nas pastas `data/` e `uploads/`, ignoradas pelo Git.
+Na primeira execução, `setup:admin` pede para criar e confirmar a senha e grava apenas o hash, salt e segredo de sessão em `.env`, que não entra no Git. Para trocar a senha local, pare o servidor, remova `.env` e execute a configuração novamente. Depois abra `http://localhost:3000` para o site e `http://localhost:3000/admin/` para entrar no painel. Encerre o servidor com `Ctrl+C`. Os dados ficam nas pastas `data/` e `uploads/`, ignoradas pelo Git.
 
 O servidor pode ser configurado pela variável `PORT`; continua limitado ao loopback da máquina local.
 
 ## Segurança e limites desta etapa
 
-- Não existe autenticação ou autorização administrativa ainda, conforme o escopo atual.
-- A API não deve ser exposta fora do computador até a implementação do acesso.
+- O painel usa uma senha compartilhada, sem conta, e-mail ou cadastro. A senha é verificada com `scrypt` e nunca é enviada ao JavaScript do navegador.
+- A sessão dura 24 horas e usa um cookie `HttpOnly`, `SameSite=Strict` e `Secure` em produção. O botão “Sair” encerra a sessão antes do prazo.
+- O painel em `/admin/` e todas as rotas da API que alteram conteúdo exigem uma sessão válida. A leitura pública de `/api/content` continua aberta para o site.
+- Cinco tentativas incorretas bloqueiam novos logins daquele endereço por 15 minutos. A página do painel não tem link no site público; o login continua obrigatório mesmo que alguém descubra a URL.
+- `.env` contém segredos locais e é ignorado pelo Git. Na hospedagem, os mesmos valores devem ser configurados como variáveis secretas do servidor; o site deve usar HTTPS.
+- O servidor continua limitado ao loopback local nesta etapa; a hospedagem pública ainda não está configurada.
 - Uploads aceitam JPG, PNG, GIF e WEBP com limite de 8 MB por arquivo. Legendas podem ser alteradas depois do envio.
 - Senhas, dados de clientes, agenda e pagamentos não fazem parte deste sistema.
 - Faça cópia das pastas `data/` e `uploads/` para preservar conteúdo local; ambas não são versionadas.
 
 ## Próxima etapa
 
-Quando o painel e o fluxo de edição estiverem definidos, adicionar autenticação antes de disponibilizar acesso remoto. Decidir hospedagem e persistência em produção separadamente; esta implementação local não pressupõe Vercel, Altare, Hostinger ou outro provedor.
+Decidir hospedagem e persistência em produção separadamente; esta implementação local não pressupõe Vercel, Altare, Hostinger ou outro provedor. Na hospedagem, configurar os três segredos de autenticação como variáveis privadas e usar HTTPS.

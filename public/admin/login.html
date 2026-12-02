@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="Acesso ao painel administrativo do Rayn Salão.">
+    <title>Entrar no painel | Rayn Salão</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/admin/admin.css">
+    <script src="/admin/login.js" defer></script>
+  </head>
+  <body class="admin-page admin-login-page">
+    <div class="ambient-background" aria-hidden="true">
+      <div class="triangle-container"></div>
+    </div>
+
+    <header class="admin-header">
+      <p><a href="/">Rayn Salão</a></p>
+      <a class="admin-back-link" href="/">Voltar ao site</a>
+    </header>
+
+    <main class="admin-login-main">
+      <section class="admin-login-card" aria-labelledby="login-title">
+        <p class="admin-eyebrow">Área administrativa</p>
+        <h1 id="login-title">Entrar no painel</h1>
+        <p>Digite a senha para gerenciar os serviços e as imagens do site.</p>
+        <form id="admin-login-form">
+          <label for="admin-password">Senha</label>
+          <input
+            id="admin-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            maxlength="256"
+            required
+            autofocus
+          >
+          <button class="admin-login-submit" type="submit">Entrar</button>
+          <p id="admin-login-status" class="admin-login-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

@@ -2,22 +2,34 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
+const { promisify } = require("node:util");
 const { URL } = require("node:url");
+
+const localEnvironmentFile = path.resolve(__dirname, "../.env");
+if (fs.existsSync(localEnvironmentFile)) process.loadEnvFile(localEnvironmentFile);
+
 const store = require("./database");
+const scrypt = promisify(crypto.scrypt);
 
 const rootDirectory = path.resolve(__dirname, "..");
 const port = Number(process.env.PORT) || 3000;
 const maxImageBytes = 8 * 1024 * 1024;
 const maxJsonBytes = 1024 * 1024;
+const adminSessionLifetimeSeconds = 24 * 60 * 60;
+const adminPasswordSalt = Buffer.from(process.env.ADMIN_PASSWORD_SALT || "", "hex");
+const adminPasswordHash = Buffer.from(process.env.ADMIN_PASSWORD_HASH || "", "hex");
+const adminSessionSecret = Buffer.from(process.env.ADMIN_SESSION_SECRET || "", "hex");
+if (adminPasswordSalt.length !== 16 || adminPasswordHash.length !== 64 || adminSessionSecret.length !== 32) {
+  throw new Error("Configure o acesso administrativo executando npm run setup:admin.");
+}
+const loginAttempts = new Map();
 const staticFiles = new Map([
   ["/", "public/index.html"],
   ["/index.html", "public/index.html"],
-  ["/admin", "public/admin/index.html"],
-  ["/admin/", "public/admin/index.html"],
-  ["/admin.html", "public/admin/index.html"],
   ["/styles.css", "public/styles.css"],
   ["/admin/admin.css", "public/admin/admin.css"],
   ["/admin/admin.js", "public/admin/admin.js"],
+  ["/admin/login.js", "public/admin/login.js"],
   ["/js/carousel.js", "public/js/carousel.js"],
   ["/js/geometric-background.js", "public/js/geometric-background.js"],
   ["/js/services.js", "public/js/services.js"],
@@ -36,12 +48,82 @@ const imageTypes = [
   { extension: ".webp", mimeType: "image/webp", signature: (bytes) => bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP" },
 ];
 
-function sendJson(response, statusCode, payload) {
+function sendJson(response, statusCode, payload, headers = {}) {
   response.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
+    ...headers,
   });
   response.end(JSON.stringify(payload));
+}
+
+function getCookie(request, name) {
+  const prefix = `${name}=`;
+  const cookie = (request.headers.cookie || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return cookie ? cookie.slice(prefix.length) : "";
+}
+
+function hasAdminSession(request) {
+  const token = getCookie(request, "admin_session");
+  const [expiresAtText, nonce, signature, extra] = token.split(".");
+  const expiresAt = Number(expiresAtText);
+  if (extra !== undefined || !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return false;
+  if (!/^[A-Za-z0-9_-]{32}$/.test(nonce || "")) return false;
+
+  const payload = `${expiresAtText}.${nonce}`;
+  const expectedSignature = crypto.createHmac("sha256", adminSessionSecret)
+    .update(payload)
+    .digest();
+  const suppliedSignature = Buffer.from(signature || "", "base64url");
+  return suppliedSignature.length === expectedSignature.length
+    && crypto.timingSafeEqual(suppliedSignature, expectedSignature);
+}
+
+function createAdminSessionToken() {
+  const expiresAt = Date.now() + adminSessionLifetimeSeconds * 1000;
+  const nonce = crypto.randomBytes(24).toString("base64url");
+  const payload = `${expiresAt}.${nonce}`;
+  const signature = crypto.createHmac("sha256", adminSessionSecret)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function adminSessionCookie(token, maxAge, request) {
+  const isHttps = request.socket.encrypted || request.headers["x-forwarded-proto"] === "https";
+  const secure = process.env.NODE_ENV === "production" || isHttps ? "; Secure" : "";
+  return `admin_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`;
+}
+
+async function verifyAdminPassword(candidate) {
+  const candidateHash = await scrypt(candidate, adminPasswordSalt, adminPasswordHash.length);
+  return crypto.timingSafeEqual(candidateHash, adminPasswordHash);
+}
+
+function isLoginRateLimited(request) {
+  const address = request.socket.remoteAddress || "unknown";
+  const attempts = loginAttempts.get(address);
+  const now = Date.now();
+  if (!attempts || attempts.windowEndsAt <= now) {
+    loginAttempts.delete(address);
+    return false;
+  }
+  return attempts.blockedUntil > now;
+}
+
+function recordFailedLogin(request) {
+  const address = request.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const current = loginAttempts.get(address);
+  const attempts = !current || current.windowEndsAt <= now
+    ? { count: 0, windowEndsAt: now + 15 * 60 * 1000, blockedUntil: 0 }
+    : current;
+  attempts.count += 1;
+  if (attempts.count >= 5) attempts.blockedUntil = now + 15 * 60 * 1000;
+  loginAttempts.set(address, attempts);
 }
 
 function readJson(request) {
@@ -145,6 +227,38 @@ function identifyImage(bytes) {
 async function handleApi(request, response, url) {
   const { pathname, searchParams } = url;
   const method = request.method;
+
+  if (pathname === "/api/login" && method === "POST") {
+    if (isLoginRateLimited(request)) {
+      return sendJson(response, 429, { error: "Muitas tentativas. Tente novamente em 15 minutos." }, {
+        "Retry-After": "900",
+      });
+    }
+
+    const body = await readJson(request);
+    const validPassword = body && typeof body.password === "string"
+      && body.password.length <= 256
+      && await verifyAdminPassword(body.password);
+    if (!validPassword) {
+      recordFailedLogin(request);
+      return sendJson(response, 401, { error: "Senha incorreta." });
+    }
+
+    loginAttempts.delete(request.socket.remoteAddress || "unknown");
+    return sendJson(response, 200, { authenticated: true }, {
+      "Set-Cookie": adminSessionCookie(createAdminSessionToken(), adminSessionLifetimeSeconds, request),
+    });
+  }
+
+  if (pathname === "/api/logout" && method === "POST") {
+    return sendJson(response, 200, { authenticated: false }, {
+      "Set-Cookie": adminSessionCookie("", 0, request),
+    });
+  }
+
+  if (method !== "GET" && method !== "HEAD" && !hasAdminSession(request)) {
+    return sendJson(response, 401, { error: "Entre no painel para fazer alterações." });
+  }
 
   if (pathname === "/api/content" && method === "GET") {
     return sendJson(response, 200, store.listContent());
@@ -255,7 +369,7 @@ async function handleApi(request, response, url) {
   return sendJson(response, 404, { error: "Rota não encontrada." });
 }
 
-function serveFile(request, response, pathname) {
+function serveFile(request, response, pathname, fileOverride = undefined) {
   let filePath;
   let contentType;
 
@@ -265,7 +379,7 @@ function serveFile(request, response, pathname) {
     const image = imageTypes.find((type) => filename.endsWith(type.extension));
     contentType = image?.mimeType || "application/octet-stream";
   } else {
-    const relativePath = staticFiles.get(pathname);
+    const relativePath = fileOverride || staticFiles.get(pathname);
     if (!relativePath) {
       response.writeHead(404);
       return response.end("Arquivo não encontrado.");
@@ -299,6 +413,12 @@ const server = http.createServer(async (request, response) => {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return sendJson(response, 405, { error: "Método não permitido." });
     }
+    if (["/admin", "/admin/", "/admin.html"].includes(url.pathname)) {
+      const page = hasAdminSession(request)
+        ? "public/admin/index.html"
+        : "public/admin/login.html";
+      return serveFile(request, response, url.pathname, page);
+    }
     serveFile(request, response, url.pathname);
   } catch (error) {
     if (response.headersSent || response.destroyed) return;
@@ -311,5 +431,5 @@ const server = http.createServer(async (request, response) => {
 server.listen(port, "127.0.0.1", () => {
   console.log(`Site local: http://localhost:${port}`);
   console.log(`Painel: http://localhost:${port}/admin/`);
-  console.log("Acesso limitado a este computador; autenticação será adicionada depois.");
+  console.log("Acesso limitado a este computador; painel protegido por senha.");
 });

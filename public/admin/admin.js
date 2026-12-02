@@ -60,6 +60,10 @@ function dragHandle() {
 async function request(url, options = {}) {
   const response = await fetch(url, { ...options, cache: "no-store" });
   const payload = response.status === 204 ? {} : await response.json();
+  if (response.status === 401) {
+    window.location.replace("/admin/");
+    throw new Error("Sua sessão expirou. Entre novamente para continuar.");
+  }
   if (!response.ok) throw new Error(payload.error || "Não foi possível salvar as alterações.");
   return payload;
 }
@@ -629,6 +633,18 @@ function preservedNumericValue(input) {
 
 document.querySelectorAll("[data-close-dialog]").forEach((closeButton) => {
   closeButton.addEventListener("click", () => serviceDialog.close());
+});
+
+document.querySelector("#admin-logout").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await request("/api/logout", { method: "POST" });
+    window.location.replace("/admin/");
+  } catch (error) {
+    button.disabled = false;
+    showStatus(error.message);
+  }
 });
 
 function setupImageUpload(section, pickerId, inputId, statusId) {
