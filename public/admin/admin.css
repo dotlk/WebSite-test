@@ -195,7 +195,10 @@
 }
 
 .admin-category-tab {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 0.45rem;
   min-height: 2.9rem;
   padding: 0.65rem 1rem;
   border: 0;
@@ -227,6 +230,60 @@
   border: 1px solid var(--color-line);
   border-radius: 0.7rem;
   background: #fff;
+}
+
+.admin-drag-handle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  color: #aaa5a0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.admin-drag-handle:active {
+  cursor: grabbing;
+}
+
+.admin-drag-handle svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.admin-category-tab,
+.admin-service-row,
+.admin-image-card {
+  cursor: grab;
+}
+
+.admin-category-tab:active,
+.admin-service-row:active,
+.admin-image-card:active {
+  cursor: grabbing;
+}
+
+.admin-category-tab.is-dragging,
+.admin-service-row.is-dragging,
+.admin-image-card.is-dragging {
+  opacity: 0.42;
+}
+
+.admin-category-tab.is-drop-target,
+.admin-service-row.is-drop-target,
+.admin-image-card.is-drop-target {
+  outline: 2px dashed var(--color-accent);
+  outline-offset: 2px;
+}
+
+.admin-service-row:focus-visible,
+.admin-image-card:focus-visible {
+  outline: 2px solid var(--color-accent-dark);
+  outline-offset: 2px;
 }
 
 .admin-category-heading,
@@ -261,6 +318,10 @@
   border-top: 1px solid #efedeb;
 }
 
+.admin-service-row > .admin-drag-handle {
+  margin-top: 0.7rem;
+}
+
 .admin-service-summary {
   min-width: 0;
   padding: 0.45rem 0;
@@ -286,7 +347,12 @@
 }
 
 .admin-image-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
   overflow: hidden;
+  padding: 0;
   border: 1px solid var(--color-line);
   border-radius: 0.7rem;
   background: #fff;
@@ -300,15 +366,28 @@
   background: #f0eeeb;
 }
 
-.admin-image-card figcaption {
-  min-height: 2.5rem;
-  padding: 0.7rem 0.8rem 0.2rem;
+.admin-image-caption {
+  width: calc(100% - 1.5rem);
+  min-height: 2.45rem;
+  margin: 0.65rem 0.75rem 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #e5e1dd;
+  border-radius: 0.35rem;
   color: var(--color-ink);
-  overflow-wrap: anywhere;
+  background: #fff;
+  font: inherit;
+  font-size: 0.85rem;
 }
 
-.admin-image-card .admin-card-actions {
-  padding: 0.35rem 0.6rem 0.6rem;
+.admin-image-caption::placeholder {
+  color: #9a9590;
+}
+
+.admin-image-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.2rem 0.55rem 0.45rem;
 }
 
 .admin-empty {

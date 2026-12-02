@@ -289,17 +289,6 @@ p {
     linear-gradient(135deg, rgb(229 223 215 / 88%), rgb(216 217 216 / 82%) 55%, rgb(235 222 221 / 88%));
 }
 
-.hero-slide figcaption {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 1rem 1rem;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid rgb(255 255 255 / 72%);
-  border-radius: 0.45rem;
-  color: var(--color-ink);
-  background: rgb(255 255 255 / 78%);
-}
-
 #destaque-1 {
   background:
     radial-gradient(ellipse at 68% 35%, rgb(255 255 255 / 76%), transparent 40%),
@@ -633,8 +622,10 @@ figure:not(.hero-slide) figcaption {
 
 #trabalhos .portfolio-grid figure {
   position: relative;
+  display: block;
   min-height: 16rem;
   overflow: hidden;
+  padding: 0;
   background: linear-gradient(155deg, #e8e8e6, var(--color-soft) 65%, #e8e2d8);
 }
 
@@ -644,13 +635,6 @@ figure:not(.hero-slide) figcaption {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-#trabalhos .portfolio-grid figcaption {
-  position: relative;
-  z-index: 1;
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 
 footer {

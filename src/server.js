@@ -217,7 +217,7 @@ async function handleApi(request, response, url) {
     if (section !== "carousel" && section !== "portfolio") {
       return sendJson(response, 400, { error: "Escolha carrossel ou trabalhos e exposições." });
     }
-    const caption = optionalText(searchParams.get("caption"), "a legenda", 160);
+    const caption = optionalText(searchParams.get("caption"), "a legenda", 80);
     const bytes = await readImage(request);
     const type = identifyImage(bytes);
     const filename = `${crypto.randomUUID()}${type.extension}`;
@@ -236,7 +236,7 @@ async function handleApi(request, response, url) {
     const body = await readJson(request);
     const updated = store.updateImageCaption(
       positiveId(imageMatch[1]),
-      optionalText(body.caption, "a legenda", 160),
+      optionalText(body.caption, "a legenda", 80),
     );
     return sendJson(response, updated ? 200 : 404, { updated });
   }

@@ -15,10 +15,7 @@ let statusTimer;
 
 const iconPaths = {
   plus: "M12 5v14M5 12h14",
-  up: "m18 15-6-6-6 6",
-  down: "m6 9 6 6 6-6",
-  left: "m15 18-6-6 6-6",
-  right: "m9 18 6-6-6-6",
+  grip: "M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01",
   edit: "m4 16.5-.8 4.3 4.3-.8L19.7 7.8a2 2 0 0 0-2.8-2.8L4 16.5ZM15.5 6.5l2.8 2.8",
   trash: "M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 11v5m4-5v5",
   check: "m5 12 4 4L19 6",
@@ -50,6 +47,18 @@ function iconButton(iconName, label, action, disabled = false) {
   return node;
 }
 
+function dragHandle() {
+  const handle = element("span", "admin-drag-handle");
+  handle.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", iconPaths.grip);
+  svg.append(path);
+  handle.append(svg);
+  return handle;
+}
+
 async function request(url, options = {}) {
   const response = await fetch(url, options);
   const payload = response.status === 204 ? {} : await response.json();
@@ -71,27 +80,7 @@ function appendActionGroup(parent, actions) {
   parent.append(group);
 }
 
-function reorderedIds(items, index, direction) {
-  const ids = items.map(({ id }) => id);
-  const targetIndex = index + direction;
-  if (targetIndex < 0 || targetIndex >= ids.length) return ids;
-  [ids[index], ids[targetIndex]] = [ids[targetIndex], ids[index]];
-  return ids;
-}
-
-function moveButton(items, index, section, direction, label, categoryId = undefined, axis = "vertical") {
-  const iconName = axis === "horizontal"
-    ? (direction < 0 ? "left" : "right")
-    : (direction < 0 ? "up" : "down");
-  return iconButton(
-    iconName,
-    label,
-    () => saveOrder(section, reorderedIds(items, index, direction), categoryId),
-    index + direction < 0 || index + direction >= items.length,
-  );
-}
-
-async function saveOrder(section, ids, categoryId = undefined) {
+async function saveOrder(section, ids, categoryId = undefined, focusSelector = "", focusId = "") {
   try {
     await request("/api/order", {
       method: "PUT",
@@ -99,10 +88,84 @@ async function saveOrder(section, ids, categoryId = undefined) {
       body: JSON.stringify({ section, ids, categoryId }),
     });
     await loadContent();
+    if (focusSelector && focusId) {
+      containerFocusTarget(focusSelector, focusId)?.focus();
+    }
     showStatus("Ordem atualizada.");
   } catch (error) {
     showStatus(error.message);
   }
+}
+
+function containerFocusTarget(selector, id) {
+  return document.querySelector(`${selector}[data-sort-id="${id}"]`);
+}
+
+function enableDragSort(container, selector, section, categoryId = undefined, axis = "vertical") {
+  let draggedItem = null;
+  const items = Array.from(container.querySelectorAll(selector));
+
+  items.forEach((item) => {
+    item.draggable = true;
+    if (!item.hasAttribute("tabindex")) item.tabIndex = 0;
+    item.addEventListener("dragstart", (event) => {
+      const control = event.target instanceof Element
+        ? event.target.closest("input, textarea, select, a, button")
+        : null;
+      if (control && control !== item) {
+        event.preventDefault();
+        return;
+      }
+      draggedItem = item;
+      item.classList.add("is-dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", item.dataset.sortId);
+    });
+    item.addEventListener("dragend", () => {
+      item.classList.remove("is-dragging");
+      container.querySelectorAll(".is-drop-target").forEach((target) => target.classList.remove("is-drop-target"));
+      draggedItem = null;
+    });
+    item.addEventListener("keydown", (event) => {
+      if (!event.altKey) return;
+      const keyDirection = axis === "horizontal"
+        ? (event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0)
+        : (event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0);
+      if (keyDirection === 0) return;
+
+      const siblings = Array.from(container.querySelectorAll(selector));
+      const currentIndex = siblings.indexOf(item);
+      const neighbor = siblings[currentIndex + keyDirection];
+      if (!neighbor) return;
+      event.preventDefault();
+      container.insertBefore(item, keyDirection < 0 ? neighbor : neighbor.nextElementSibling);
+      const ids = Array.from(container.querySelectorAll(selector), (entry) => Number(entry.dataset.sortId));
+      saveOrder(section, ids, categoryId, selector, item.dataset.sortId);
+    });
+  });
+
+  container.ondragover = (event) => {
+    if (!draggedItem) return;
+    const target = event.target instanceof Element ? event.target.closest(selector) : null;
+    if (!target || target === draggedItem || !container.contains(target)) return;
+
+    event.preventDefault();
+    const bounds = target.getBoundingClientRect();
+    const pointer = axis === "horizontal" ? event.clientX : event.clientY;
+    const midpoint = axis === "horizontal"
+      ? bounds.left + bounds.width / 2
+      : bounds.top + bounds.height / 2;
+    const insertAfter = pointer > midpoint;
+    container.insertBefore(draggedItem, insertAfter ? target.nextElementSibling : target);
+    target.classList.add("is-drop-target");
+  };
+
+  container.ondrop = async (event) => {
+    if (!draggedItem) return;
+    event.preventDefault();
+    const ids = Array.from(container.querySelectorAll(selector), (item) => Number(item.dataset.sortId));
+    await saveOrder(section, ids, categoryId);
+  };
 }
 
 function getActiveCategory() {
@@ -128,13 +191,15 @@ function renderCategories() {
     option.value = category.id;
     serviceCategorySelect.append(option);
 
-    const tab = element("button", "admin-category-tab", category.name);
+    const tab = element("button", "admin-category-tab");
     tab.type = "button";
     tab.id = `category-tab-${category.id}`;
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-selected", String(category.id === activeCategoryId));
     tab.setAttribute("aria-controls", "category-panel");
     tab.tabIndex = category.id === activeCategoryId ? 0 : -1;
+    tab.dataset.sortId = category.id;
+    tab.append(dragHandle(), element("span", "", category.name));
     tab.addEventListener("click", () => {
       activeCategoryId = category.id;
       renderCategories();
@@ -142,6 +207,7 @@ function renderCategories() {
     tab.addEventListener("keydown", (event) => handleTabKeydown(event, index));
     categoryList.append(tab);
   });
+  enableDragSort(categoryList, ".admin-category-tab", "categories", undefined, "horizontal");
 
   const panel = element("section", "admin-category-card");
   panel.id = "category-panel";
@@ -152,8 +218,6 @@ function renderCategories() {
   const heading = element("div", "admin-category-heading");
   heading.append(element("h3", "", activeCategory.name));
   appendActionGroup(heading, [
-    moveButton(content.categories, content.categories.indexOf(activeCategory), "categories", -1, "Mover seção para a esquerda", undefined, "horizontal"),
-    moveButton(content.categories, content.categories.indexOf(activeCategory), "categories", 1, "Mover seção para a direita", undefined, "horizontal"),
     iconButton("edit", "Renomear seção", () => renameCategory(activeCategory)),
     iconButton("trash", "Remover seção", () => deleteCategory(activeCategory)),
     iconButton("plus", "Adicionar serviço", () => openServiceDialog(activeCategory.id)),
@@ -165,29 +229,30 @@ function renderCategories() {
     list.append(element("li", "admin-empty", "Ainda não há serviços nesta seção."));
   }
 
-  activeCategory.services.forEach((service, index) => {
+  activeCategory.services.forEach((service) => {
     const row = element("li", "admin-service-row");
+    row.dataset.sortId = service.id;
     const summary = element("div", "admin-service-summary");
     summary.append(element("strong", "", service.name));
     if (service.description) summary.append(element("p", "", service.description));
     const details = [formatDuration(service.duration), formatPrice(service.price)].filter(Boolean).join(" · ");
     if (details) summary.append(element("small", "", details));
-    row.append(summary);
+    row.append(dragHandle(), summary);
 
     appendActionGroup(row, [
-      moveButton(activeCategory.services, index, "services", -1, "Mover serviço para cima", activeCategory.id),
-      moveButton(activeCategory.services, index, "services", 1, "Mover serviço para baixo", activeCategory.id),
       iconButton("edit", "Editar serviço", () => openServiceDialog(activeCategory.id, service)),
       iconButton("trash", "Remover serviço", () => deleteService(service)),
     ]);
     list.append(row);
   });
+  enableDragSort(list, ".admin-service-row", "services", activeCategory.id);
 
   panel.append(list);
   categoryPanel.append(panel);
 }
 
 function handleTabKeydown(event, index) {
+  if (event.altKey) return;
   let targetIndex = index;
   if (event.key === "ArrowRight") targetIndex = (index + 1) % content.categories.length;
   else if (event.key === "ArrowLeft") targetIndex = (index - 1 + content.categories.length) % content.categories.length;
@@ -218,24 +283,45 @@ function formatPrice(value) {
 function renderImages(section, containerId, emptyId) {
   const images = content[section];
   const container = document.querySelector(containerId);
+  const sectionLabel = section === "carousel" ? "carrossel" : "trabalhos e exposições";
   container.replaceChildren();
   document.querySelector(emptyId).hidden = images.length > 0;
 
   images.forEach((image, index) => {
     const card = element("figure", "admin-image-card");
+    card.dataset.sortId = image.id;
     const preview = element("img");
     preview.src = image.url;
     preview.alt = image.caption || "Foto adicionada ao site";
     preview.loading = "lazy";
-    card.append(preview, element("figcaption", "", image.caption || "Sem legenda"));
-    appendActionGroup(card, [
-      moveButton(images, index, section, -1, "Mover foto para cima"),
-      moveButton(images, index, section, 1, "Mover foto para baixo"),
-      iconButton("edit", "Editar legenda", () => editImageCaption(image)),
+    preview.draggable = false;
+    const caption = element("input", "admin-image-caption");
+    caption.type = "text";
+    caption.maxLength = 80;
+    caption.placeholder = "Adicionar legenda...";
+    caption.value = image.caption || "";
+    caption.dataset.savedValue = caption.value;
+    caption.setAttribute("aria-label", `Legenda da foto ${index + 1} em ${sectionLabel}`);
+    caption.addEventListener("change", () => saveImageCaption(image.id, caption));
+    caption.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        caption.blur();
+      } else if (event.key === "Escape") {
+        caption.value = caption.dataset.savedValue;
+        caption.blur();
+      }
+    });
+
+    const tools = element("div", "admin-image-tools");
+    tools.append(dragHandle());
+    appendActionGroup(tools, [
       iconButton("trash", "Remover foto", () => deleteImage(image)),
     ]);
+    card.append(preview, caption, tools);
     container.append(card);
   });
+  enableDragSort(container, ".admin-image-card", section);
 }
 
 function render() {
@@ -340,18 +426,22 @@ async function deleteImage(image) {
   }
 }
 
-async function editImageCaption(image) {
-  const caption = window.prompt("Legenda da foto (opcional)", image.caption || "");
-  if (caption === null) return;
+async function saveImageCaption(imageId, input) {
+  const caption = input.value.trim();
+  input.value = caption;
+  if (caption === input.dataset.savedValue) return;
+
   try {
-    await request(`/api/images/${image.id}`, {
+    await request(`/api/images/${imageId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ caption }),
     });
+    input.dataset.savedValue = caption;
     await loadContent();
-    showStatus("Legenda atualizada.");
+    showStatus(caption ? "Legenda salva." : "Legenda removida.");
   } catch (error) {
+    input.value = input.dataset.savedValue;
     showStatus(error.message);
   }
 }
@@ -412,10 +502,9 @@ document.querySelectorAll("[data-close-dialog]").forEach((closeButton) => {
   closeButton.addEventListener("click", () => serviceDialog.close());
 });
 
-function setupImageUpload(formId, section, inputId, captionId) {
+function setupImageUpload(formId, section, inputId) {
   const form = document.querySelector(formId);
   const fileInput = document.querySelector(inputId);
-  const captionInput = document.querySelector(captionId);
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -426,7 +515,7 @@ function setupImageUpload(formId, section, inputId, captionId) {
 
     try {
       for (const file of files) {
-        const params = new URLSearchParams({ section, caption: captionInput.value });
+        const params = new URLSearchParams({ section });
         await request(`/api/images?${params}`, {
           method: "POST",
           headers: { "Content-Type": "application/octet-stream" },
@@ -445,7 +534,7 @@ function setupImageUpload(formId, section, inputId, captionId) {
   });
 }
 
-setupImageUpload("#carousel-upload-form", "carousel", "#carousel-files", "#carousel-caption");
-setupImageUpload("#portfolio-upload-form", "portfolio", "#portfolio-files", "#portfolio-caption");
+setupImageUpload("#carousel-upload-form", "carousel", "#carousel-files");
+setupImageUpload("#portfolio-upload-form", "portfolio", "#portfolio-files");
 
 loadContent().catch((error) => showStatus(`Não foi possível carregar o painel: ${error.message}`));

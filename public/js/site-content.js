@@ -69,7 +69,6 @@ function renderImages(images, container, emptyMessage) {
     preview.alt = image.caption || "Trabalho de beleza";
     preview.loading = "lazy";
     figure.append(preview);
-    if (image.caption) figure.append(textElement("figcaption", image.caption));
     container.append(figure);
   });
   if (emptyMessage) emptyMessage.hidden = images.length > 0;
@@ -92,7 +91,6 @@ async function loadSiteContent() {
       preview.src = image.url;
       preview.alt = image.caption || "Trabalho em destaque";
       slide.append(preview);
-      if (image.caption) slide.append(textElement("figcaption", image.caption));
       carouselTrack.append(slide);
     });
   } catch (error) {
