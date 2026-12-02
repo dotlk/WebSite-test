@@ -733,14 +733,14 @@ footer > p {
 .booking-day:disabled { color: #aaa5a0; cursor: default; }
 .booking-day-cell.is-today { border-color: #b99a61; }
 .booking-day-times { display: grid; justify-items: end; gap: 0.12rem; min-width: 0; margin-top: 0.15rem; }
-.booking-day-time { display: block; width: 100%; overflow: hidden; padding: 0.08rem 0.12rem; border: 0; border-radius: 0.2rem; color: #31563f; background: #e8f2eb; font-family: ui-monospace, Consolas, monospace; font-size: clamp(0.55rem, 0.8vw, 0.68rem); font-weight: 650; line-height: 1.25; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.booking-day-time { display: block; width: 100%; overflow: hidden; padding: 0.1rem 0.12rem; border: 0; border-radius: 0.25rem; color: #31563f; background: #e8f2eb; font-family: ui-monospace, Consolas, monospace; font-size: 0.65rem; font-weight: 650; line-height: 1.2; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .booking-day-time.is-free { cursor: pointer; }
 .booking-day-time.is-free:hover, .booking-day-time.is-free.is-selected { background: #cfe2d3; }
-.booking-day-time.is-busy { color: #a7474c; background: #f5e5e5; opacity: 0.65; }
+.booking-day-time.is-busy { color: #a97678; background: #f7eded; opacity: 0.48; }
 .booking-legend { display: flex; justify-content: flex-end; gap: 1rem; margin: 0.6rem 0 1rem; color: var(--color-muted); font-size: 0.76rem; }
 .booking-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .booking-legend i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #7eaa89; }
-.booking-legend i.is-busy { background: #bc777a; opacity: 0.6; }
+.booking-legend i.is-busy { background: #bc777a; opacity: 0.48; }
 .booking-calendar-heading, .booking-weekdays, .booking-days, .booking-legend { width: min(100%, 54rem); margin-right: auto; margin-left: auto; }
 .booking-selected-day { padding: 0.9rem 0; border-top: 1px solid var(--color-line); }
 .booking-selected-day h3 { margin: 0 0 0.55rem; font-size: 1rem; }
