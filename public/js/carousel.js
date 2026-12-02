@@ -77,6 +77,22 @@
 
     previousButton.addEventListener("click", () => showSlide(activeIndex - 1, -1));
     nextButton.addEventListener("click", () => showSlide(activeIndex + 1, 1));
+    let swipeStart = null;
+    track.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "touch" || !event.isPrimary) return;
+      swipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    });
+    track.addEventListener("pointerup", (event) => {
+      if (!swipeStart || event.pointerId !== swipeStart.pointerId) return;
+      const deltaX = event.clientX - swipeStart.x;
+      const deltaY = event.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+      showSlide(activeIndex + (deltaX < 0 ? 1 : -1), deltaX < 0 ? 1 : -1);
+    });
+    track.addEventListener("pointercancel", () => {
+      swipeStart = null;
+    });
     reduceMotion.addEventListener("change", (event) => {
       if (event.matches) isPaused = true;
     });

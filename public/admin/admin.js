@@ -108,96 +108,13 @@ function containerFocusTarget(selector, id) {
   return document.querySelector(`${selector}[data-sort-id="${id}"]`);
 }
 
-function enableDragSort(container, selector, section, categoryId = undefined, axis = "vertical") {
-  let draggedItem = null;
-  const items = Array.from(container.querySelectorAll(selector));
-
-  items.forEach((item) => {
-    item.draggable = true;
-    if (!item.hasAttribute("tabindex")) item.tabIndex = 0;
-    item.addEventListener("dragstart", (event) => {
-      const control = event.target instanceof Element
-        ? event.target.closest("input, textarea, select, a, button")
-        : null;
-      if (control && control !== item && !control.matches(".admin-category-tab")) {
-        event.preventDefault();
-        return;
-      }
-      draggedItem = item;
-      item.classList.add("is-dragging");
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", item.dataset.sortId);
-    });
-    item.addEventListener("dragend", () => {
-      item.classList.remove("is-dragging");
-      container.querySelectorAll(".is-drop-target").forEach((target) => target.classList.remove("is-drop-target"));
-      draggedItem = null;
-    });
-    item.addEventListener("keydown", (event) => {
-      if (!event.altKey) return;
-      const keyDirection = axis === "horizontal"
-        ? (event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0)
-        : (event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0);
-      if (keyDirection === 0) return;
-
-      const siblings = Array.from(container.querySelectorAll(selector));
-      const currentIndex = siblings.indexOf(item);
-      const neighbor = siblings[currentIndex + keyDirection];
-      if (!neighbor) return;
-      event.preventDefault();
-      container.insertBefore(item, keyDirection < 0 ? neighbor : neighbor.nextElementSibling);
-      const ids = Array.from(container.querySelectorAll(selector), (entry) => Number(entry.dataset.sortId));
-      saveOrder(section, ids, categoryId, selector, item.dataset.sortId);
-    });
-  });
-
-  container.ondragover = (event) => {
-    if (!draggedItem) return;
-    const target = event.target instanceof Element ? event.target.closest(selector) : null;
-    if (target === draggedItem) return;
-    if (!target || !container.contains(target)) {
-      if (axis !== "horizontal" || !(event.target instanceof Element) || !container.contains(event.target)) return;
-
-      const items = Array.from(container.querySelectorAll(selector));
-      const lastItem = items[items.length - 1];
-      const addButton = Array.from(container.children).find((child) => child.matches(".admin-icon-button"));
-      const overAddButton = event.target.closest(".admin-icon-button");
-      const afterLastItem = lastItem && event.clientX >= lastItem.getBoundingClientRect().right;
-      if (!overAddButton && !afterLastItem) return;
-
-      event.preventDefault();
-      container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
-      container.insertBefore(draggedItem, addButton || null);
-      addButton?.classList.add("is-drop-target");
-      return;
-    }
-
-    event.preventDefault();
-    container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
-    const bounds = target.getBoundingClientRect();
-    const pointer = axis === "horizontal" ? event.clientX : event.clientY;
-    const midpoint = axis === "horizontal"
-      ? bounds.left + bounds.width / 2
-      : bounds.top + bounds.height / 2;
-    const insertAfter = pointer > midpoint;
-    container.insertBefore(draggedItem, insertAfter ? target.nextElementSibling : target);
-    target.classList.add("is-drop-target");
-  };
-
-  container.ondrop = async (event) => {
-    if (!draggedItem) return;
-    event.preventDefault();
-    const ids = Array.from(container.querySelectorAll(selector), (item) => Number(item.dataset.sortId));
-    await saveOrder(section, ids, categoryId);
-  };
-}
-
 function enablePointerSort(container, selector, section, categoryId, axis = "horizontal") {
   let pointerDrag = null;
   const items = Array.from(container.querySelectorAll(selector));
 
   items.forEach((item) => {
     item.draggable = false;
+    if (!item.hasAttribute("tabindex")) item.tabIndex = 0;
     item.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       const control = event.target instanceof Element
@@ -379,7 +296,7 @@ function renderCategories() {
     ]);
     list.append(row);
   });
-  enableDragSort(list, ".admin-service-row", "services", activeCategory.id);
+  enablePointerSort(list, ".admin-service-row", "services", activeCategory.id, "vertical");
 
   panel.append(list);
   categoryPanel.append(panel);
@@ -455,7 +372,7 @@ function renderImages(section, containerId, emptyId) {
     card.append(preview, caption, tools);
     container.append(card);
   });
-  enableDragSort(container, ".admin-image-card", section);
+  enablePointerSort(container, ".admin-image-card", section, undefined, "vertical");
 }
 
 function render() {

@@ -134,6 +134,10 @@ async function loadSiteContent() {
       preview.src = image.url;
       preview.alt = image.caption || "Trabalho em destaque";
       slide.append(preview);
+      const caption = typeof image.caption === "string" ? image.caption.trim() : "";
+      if (caption) {
+        slide.append(textElement("figcaption", caption, "hero-slide-caption"));
+      }
       carouselTrack.append(slide);
     });
   } catch (error) {

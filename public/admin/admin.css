@@ -634,7 +634,9 @@
 }
 
 .admin-service-summary {
+  display: grid;
   flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
   padding: 0.45rem 0;
   text-align: left;
@@ -647,13 +649,25 @@
 }
 
 .admin-service-summary strong {
+  grid-column: 1;
+  grid-row: 1;
   display: block;
   color: var(--color-ink);
 }
 
-.admin-service-summary p,
 .admin-service-summary small {
   display: block;
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.admin-service-summary p {
+  grid-column: 1 / -1;
+  grid-row: 2;
   margin: 0.2rem 0 0;
   color: var(--color-muted);
   overflow-wrap: anywhere;
@@ -661,7 +675,7 @@
 
 .admin-image-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
   gap: 0.9rem;
 }
 
@@ -683,7 +697,11 @@
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: #f0eeeb;
+  touch-action: none;
+  user-select: none;
 }
+
+.admin-image-card .admin-drag-handle { touch-action: none; }
 
 .admin-image-caption {
   width: calc(100% - 1.5rem);
@@ -826,10 +844,9 @@
   max-width: none;
   padding: 0.65rem max(1.5rem, calc((100vw - 72rem) / 2));
   background:
-    repeating-linear-gradient(112deg, rgb(255 255 255 / 1.8%) 0 1px, transparent 1px 4px) padding-box,
-    radial-gradient(ellipse at 17% 0%, rgb(150 77 128 / 30%), transparent 48%) padding-box,
-    linear-gradient(105deg, #32182f, #49213e 48%, #35182f);
-  box-shadow: 0 9px 24px rgb(39 15 34 / 20%);
+    repeating-linear-gradient(112deg, rgb(255 255 255 / 34%) 0 1px, transparent 1px 4px) padding-box,
+    linear-gradient(105deg, #f4f4f3, #d9dadd 48%, #f7f7f6);
+  box-shadow: 0 9px 24px rgb(44 43 45 / 13%);
 }
 
 .admin-page > .admin-header > p {
@@ -851,26 +868,26 @@
 }
 
 .admin-page .admin-back-link {
-  color: #f6e8bc;
+  color: #454448;
   text-decoration: none;
   transition: color 160ms ease;
 }
 
 .admin-page .admin-back-link:hover {
-  color: #fff5d5;
+  color: #171719;
 }
 
 .admin-logout-button {
-  border-color: rgb(231 198 110 / 58%);
-  color: #f8edcc;
-  background: rgb(255 255 255 / 6%);
+  border-color: #a9aaad;
+  color: #444448;
+  background: rgb(255 255 255 / 62%);
   transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
 }
 
 .admin-logout-button:hover {
-  border-color: #e8c767;
-  color: #fff2bd;
-  background: rgb(255 255 255 / 10%);
+  border-color: #77797e;
+  color: #202024;
+  background: #fff;
 }
 
 .admin-main {
@@ -939,13 +956,328 @@
 }
 
 .admin-status:not(:empty) {
-  border: 1px solid rgb(231 198 110 / 48%);
-  color: #fff7df;
-  background: linear-gradient(105deg, #32182f, #49213e 48%, #35182f);
+  border: 1px solid #c5c6c8;
+  color: #343438;
+  background: linear-gradient(105deg, #f2f2f3, #dedfe1 48%, #f8f8f8);
 }
 
 @media (max-width: 760px) {
   .admin-page > .admin-header {
     padding: 0.85rem 1.25rem;
+  }
+
+  .admin-page > .admin-header > p a {
+    font-size: clamp(1.45rem, 7vw, 1.8rem);
+  }
+
+  .admin-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 620px) {
+  .admin-page > .admin-header {
+    align-items: center;
+    flex-direction: row;
+    gap: 0.4rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .admin-page > .admin-header > p a {
+    font-size: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .admin-header-actions {
+    width: auto;
+    gap: 0.35rem;
+  }
+
+  .admin-page .admin-back-link {
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .admin-logout-button {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .admin-main {
+    padding-inline: 1rem;
+    padding-top: 0;
+  }
+
+  .admin-title-row {
+    display: none;
+  }
+
+  .admin-section[aria-labelledby="titulo-agenda"] {
+    margin-top: 0;
+  }
+
+  .admin-section[aria-labelledby="titulo-agenda"] > .admin-section-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .admin-section {
+    margin: 1.25rem 0;
+    padding: 1rem 0.8rem;
+  }
+
+  .admin-title-row {
+    margin-bottom: 1.25rem;
+  }
+
+  .admin-section-heading {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .agenda-calendar-toolbar {
+    align-items: flex-start;
+  }
+
+  .admin-category-navigation {
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 0.25rem;
+  }
+
+  .agenda-legend {
+    flex-wrap: wrap;
+    row-gap: 0.45rem;
+  }
+
+  .agenda-open-control {
+    max-width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .agenda-calendar,
+  .agenda-day-panel {
+    padding: 0.55rem;
+  }
+
+  .agenda-calendar-heading {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+    gap: 0.2rem;
+  }
+
+  .agenda-calendar-heading h3 {
+    font-size: 1.2rem;
+  }
+
+  .agenda-weekdays,
+  .agenda-days {
+    gap: 0.16rem;
+  }
+
+  .agenda-weekdays {
+    margin-top: 0.75rem;
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .agenda-day,
+  .agenda-day.has-more-items {
+    min-height: 5.5rem;
+    border-radius: 0.35rem;
+  }
+
+  .agenda-day-number {
+    top: 0.2rem;
+    left: 0.12rem;
+    width: 1.25rem;
+    padding: 0;
+    font-size: 0.76rem;
+    text-align: center;
+  }
+
+  .agenda-day-clear {
+    top: 0.08rem;
+    right: 0.05rem;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .agenda-day-clear svg {
+    width: 0.78rem;
+    height: 0.78rem;
+  }
+
+  .agenda-day-times {
+    top: 1.25rem;
+    right: 0.08rem;
+    left: 0.08rem;
+    width: auto;
+    align-items: stretch;
+    gap: 0.12rem;
+  }
+
+  .agenda-day-appointment {
+    padding: 0.08rem 0;
+    border-radius: 0.18rem;
+    font-size: 0.54rem;
+    text-align: center;
+  }
+
+  .agenda-day-booking-markers {
+    bottom: 0.2rem;
+    left: 0.2rem;
+    gap: 0.12rem;
+  }
+
+  .agenda-day-booking-dot {
+    width: 0.35rem;
+    height: 0.35rem;
+  }
+
+  .agenda-day-more {
+    right: 0.12rem;
+    bottom: 0.16rem;
+    font-size: 0.55rem;
+  }
+
+  .agenda-day-dialog {
+    width: calc(100% - 1rem);
+    max-height: 96vh;
+    max-height: 96dvh;
+    border-radius: 0.75rem;
+  }
+
+  .agenda-day-panel {
+    max-height: 96vh;
+    max-height: 96dvh;
+    padding: 0.9rem 0.8rem 1.2rem;
+  }
+
+  .agenda-day-dialog-heading {
+    top: -0.9rem;
+    margin: -0.9rem -0.8rem 0.65rem;
+    padding: 0.75rem 0.8rem 0.6rem;
+  }
+
+  .agenda-appointment {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .agenda-appointment strong {
+    overflow-wrap: anywhere;
+    font-size: 0.78rem;
+  }
+
+  .agenda-appointment p,
+  .agenda-appointment small {
+    overflow-wrap: anywhere;
+    font-size: 0.7rem;
+  }
+
+  .agenda-time-picker select {
+    min-width: 3.6rem;
+    min-height: 2.45rem;
+    padding-inline: 0.3rem;
+  }
+
+  .admin-image-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+    gap: 0.65rem;
+  }
+
+  .admin-service-row {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    row-gap: 0.15rem;
+  }
+
+  .admin-service-row > .admin-drag-handle {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    margin-top: 0.65rem;
+  }
+
+  .admin-service-summary {
+    grid-column: 2;
+    grid-row: 1;
+    padding-block: 0.25rem;
+  }
+
+  .admin-service-summary small {
+    font-size: 0.78rem;
+  }
+
+  .admin-service-row .admin-card-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-main {
+    padding-inline: 0.75rem;
+  }
+
+  .admin-section {
+    padding-inline: 0.65rem;
+  }
+
+  .agenda-calendar,
+  .agenda-day-panel {
+    padding-inline: 0.35rem;
+  }
+
+  .agenda-day {
+    min-height: 5.5rem;
+  }
+
+  .agenda-day-number {
+    font-size: 0.7rem;
+  }
+
+  .agenda-day-appointment {
+    font-size: 0.52rem;
+  }
+
+  .admin-image-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.75rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-image-caption {
+    width: calc(100% - 0.75rem);
+    min-height: 2.15rem;
+    margin: 0.35rem 0.375rem 0;
+    padding: 0.35rem;
+    font-size: 0.75rem;
+  }
+
+  .admin-image-tools {
+    padding-inline: 0.2rem;
+  }
+
+  .agenda-day-dialog-heading h3 {
+    font-size: 1.1rem;
+  }
+
+  .agenda-appointment {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .agenda-source-label {
+    grid-column: 1;
+  }
+
+  .agenda-appointment > .admin-icon-button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }

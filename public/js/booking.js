@@ -152,6 +152,7 @@ function updateMonthControls() {
 }
 
 function renderBookingCalendar() {
+  const compactCalendar = window.matchMedia("(max-width: 420px)").matches;
   bookingMonth.textContent = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(bookingVisibleMonth);
   const firstDay = new Date(bookingVisibleMonth.getFullYear(), bookingVisibleMonth.getMonth(), 1);
   const mondayOffset = (firstDay.getDay() + 6) % 7;
@@ -185,7 +186,8 @@ function renderBookingCalendar() {
     blocks.forEach((block) => {
       const time = document.createElement(block.kind === "free" ? "button" : "span");
       time.className = `booking-day-time is-${block.kind}`;
-      time.textContent = `${block.startTime}–${block.endTime}`;
+      time.textContent = compactCalendar ? block.startTime : `${block.startTime}–${block.endTime}`;
+      time.title = `${block.startTime}–${block.endTime}`;
       if (block.kind === "free") {
         time.type = "button";
         time.setAttribute("aria-label", `Selecionar ${block.startTime} às ${block.endTime} em ${displayDate(dateText)}`);

@@ -368,6 +368,7 @@ function finishDayDrag(event, copy) {
 }
 
 function renderAgenda() {
+  const compactCalendar = window.matchMedia("(max-width: 420px)").matches;
   agendaMonth.textContent = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(visibleMonth);
   const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
   const mondayOffset = (monthStart.getDay() + 6) % 7;
@@ -418,7 +419,8 @@ function renderAgenda() {
     dayItems.slice(0, 3).forEach((item) => {
       const preview = document.createElement("span");
       preview.className = `agenda-day-appointment is-${item.kind}`;
-      preview.textContent = `${item.startTime}–${item.endTime}`;
+      preview.textContent = compactCalendar ? item.startTime : `${item.startTime}–${item.endTime}`;
+      preview.title = `${item.startTime}–${item.endTime}`;
       dayItemList.append(preview);
     });
     dayCell.append(dayButton);
