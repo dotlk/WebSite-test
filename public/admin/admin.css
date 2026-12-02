@@ -240,6 +240,13 @@
 .agenda-day-appointment.is-available { color: #31563f; background: #e8f2eb; }
 .agenda-day-appointment.is-website { color: #31577f; background: #e8eff8; }
 .agenda-day-more { position: absolute; right: 0.4rem; color: var(--color-muted); font-size: 0.7rem; text-align: right; }
+
+@media (hover: none) and (pointer: coarse) {
+  .agenda-calendar {
+    touch-action: pan-y;
+    overscroll-behavior-x: contain;
+  }
+}
 .agenda-day.is-today { font-weight: 800; }
 .agenda-day.is-past { color: #9b9690; background: #f2f0ed; }
 .agenda-day.is-out-of-range { color: #aaa5a0; background: #f4f3f1; }
@@ -247,6 +254,10 @@
 .agenda-day.is-today .agenda-day-number { color: #d64f80; font-weight: 800; }
 .agenda-day.is-no-work-hours.is-today { background: #f3f2f0; }
 .agenda-day.is-no-work-hours.is-today .agenda-day-number { color: #aaa5a0; }
+.agenda-day.is-today.is-copy-target { border-color: #94b99d; background: #f0f7f1; }
+.agenda-day.is-today.is-copy-target .agenda-day-number { color: #31563f; }
+.agenda-day.is-today.is-clear-target { border-color: #e4a1a4; background: #fff1f1; }
+.agenda-day.is-today.is-clear-target .agenda-day-number { color: #b63b45; }
 .agenda-day.is-out-of-range { opacity: 0.35; }
 .agenda-legend { display: flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--color-muted); font-size: 0.72rem; }
 .agenda-dot { width: 0.55rem; height: 0.55rem; margin-left: 0.5rem; border-radius: 50%; background: #77a886; }
@@ -855,16 +866,17 @@
 }
 
 .admin-page > .admin-header > p a {
-  background: var(--gold-metallic-light);
+  background: var(--gold-metallic);
   background-clip: text;
   color: #e8c767;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.8rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.015em;
   text-decoration: none;
   text-transform: uppercase;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 0.25px rgb(74 52 15 / 70%));
 }
 
 .admin-page .admin-back-link {
@@ -963,6 +975,7 @@
 
 @media (max-width: 760px) {
   .admin-page > .admin-header {
+    min-height: 0;
     padding: 0.85rem 1.25rem;
   }
 
@@ -974,6 +987,32 @@
     width: 100%;
     justify-content: space-between;
   }
+
+  .admin-main {
+    padding-top: 0;
+  }
+
+  .admin-title-row {
+    display: none;
+  }
+
+  .admin-section[aria-labelledby="titulo-agenda"] {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .admin-page main > section:not(#inicio)[aria-labelledby="titulo-agenda"] {
+    margin-top: 0;
+  }
+
+  .admin-section[aria-labelledby="titulo-agenda"] > .admin-section-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 620px) {
@@ -981,6 +1020,7 @@
     align-items: center;
     flex-direction: row;
     gap: 0.4rem;
+    min-height: 0;
     padding: 0.45rem 0.75rem;
   }
 
@@ -1005,7 +1045,7 @@
   }
 
   .admin-main {
-    padding-inline: 1rem;
+    padding-inline: 0.5rem;
     padding-top: 0;
   }
 
@@ -1015,6 +1055,7 @@
 
   .admin-section[aria-labelledby="titulo-agenda"] {
     margin-top: 0;
+    padding-top: 0;
   }
 
   .admin-section[aria-labelledby="titulo-agenda"] > .admin-section-heading {
@@ -1031,6 +1072,10 @@
     padding: 1rem 0.8rem;
   }
 
+  .admin-section[aria-labelledby="titulo-agenda"] {
+    padding-inline: 0.35rem;
+  }
+
   .admin-title-row {
     margin-bottom: 1.25rem;
   }
@@ -1042,6 +1087,14 @@
 
   .agenda-calendar-toolbar {
     align-items: flex-start;
+  }
+
+  .agenda-layout {
+    gap: 0.65rem;
+  }
+
+  .agenda-work-hours {
+    padding: 0.65rem 0.8rem;
   }
 
   .admin-category-navigation {
@@ -1062,7 +1115,7 @@
 
   .agenda-calendar,
   .agenda-day-panel {
-    padding: 0.55rem;
+    padding: 0.4rem;
   }
 
   .agenda-calendar-heading {
@@ -1080,14 +1133,14 @@
   }
 
   .agenda-weekdays {
-    margin-top: 0.75rem;
+    margin-top: 0.55rem;
     font-size: 0.62rem;
     letter-spacing: 0;
   }
 
   .agenda-day,
   .agenda-day.has-more-items {
-    min-height: 5.5rem;
+    min-height: 4.6rem;
     border-radius: 0.35rem;
   }
 
@@ -1113,7 +1166,7 @@
   }
 
   .agenda-day-times {
-    top: 1.25rem;
+    top: 1.12rem;
     right: 0.08rem;
     left: 0.08rem;
     width: auto;
@@ -1223,11 +1276,15 @@
 
 @media (max-width: 420px) {
   .admin-main {
-    padding-inline: 0.75rem;
+    padding-inline: 0.25rem;
   }
 
   .admin-section {
     padding-inline: 0.65rem;
+  }
+
+  .admin-section[aria-labelledby="titulo-agenda"] {
+    padding-inline: 0.25rem;
   }
 
   .agenda-calendar,
@@ -1236,7 +1293,7 @@
   }
 
   .agenda-day {
-    min-height: 5.5rem;
+    min-height: 4.4rem;
   }
 
   .agenda-day-number {

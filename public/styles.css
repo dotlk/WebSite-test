@@ -204,12 +204,12 @@ header {
 
 .brand a {
   display: inline-block;
-  background: var(--gold-metallic-light);
+  background: var(--gold-metallic);
   background-clip: text;
   color: #e8c767;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 1.8rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.015em;
   line-height: 1.2;
   text-decoration: none;
@@ -217,6 +217,7 @@ header {
   white-space: nowrap;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 0.25px rgb(74 52 15 / 70%));
 }
 
 nav ul {
@@ -1543,12 +1544,45 @@ footer > p {
   #inicio aside h2 {
     max-width: none;
     margin-bottom: 0.45rem;
+    color: #fff;
     font-size: clamp(1.8rem, 7vw, 2.3rem);
+    text-shadow: 0 2px 10px rgb(0 0 0 / 72%);
+  }
+
+  #inicio aside .booking-eyebrow,
+  #inicio aside .booking-location-label {
+    color: #f3d36f;
+    text-shadow: 0 1px 5px rgb(0 0 0 / 80%);
   }
 
   #inicio aside > p:not(.booking-eyebrow):not(.booking-action) {
     margin-bottom: 0.25rem;
+    color: #fff;
     font-size: 0.88rem;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 82%);
+  }
+
+  #inicio aside .booking-location p,
+  #inicio aside .booking-location a {
+    color: #fff;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 82%);
+  }
+
+  #inicio aside .booking-location > svg {
+    stroke: #f3d36f;
+    filter: drop-shadow(0 1px 4px rgb(0 0 0 / 70%));
+  }
+
+  .hero-slide-caption {
+    right: 0;
+    bottom: calc(2.8rem + 16.7rem);
+    left: 0;
+    padding: 0.55rem 1rem;
+    color: #fff;
+    direction: ltr;
+    font-size: 0.88rem;
+    text-align: left;
+    text-shadow: 0 2px 8px rgb(0 0 0 / 85%);
   }
 
   #inicio aside .booking-action {
@@ -1613,6 +1647,10 @@ footer > p {
     right: 0;
     left: 0;
     padding: 0.9rem 0.85rem;
+  }
+
+  .hero-slide-caption {
+    bottom: calc(2.65rem + 16.3rem);
   }
 
   #inicio aside .booking-eyebrow {

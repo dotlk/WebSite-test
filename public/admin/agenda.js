@@ -121,6 +121,8 @@ let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 let workHoursSaveTimer;
 let dayDrag = null;
 let suppressDayClick = false;
+let calendarTouchGesture = null;
+let touchDayGesture = null;
 
 function fmtDate(dateText, options = { weekday: "long", day: "numeric", month: "long" }) {
   return new Intl.DateTimeFormat("pt-BR", options).format(new Date(`${dateText}T12:00:00`));
@@ -354,18 +356,129 @@ document.addEventListener("pointercancel", (event) => finishDayDrag(event, false
 
 function finishDayDrag(event, copy) {
   if (!dayDrag || event.pointerId !== dayDrag.pointerId) return;
+  event.preventDefault();
+  completeDayDrag(copy);
+}
+
+function completeDayDrag(copy) {
+  if (!dayDrag) return;
   const drag = dayDrag;
   dayDrag = null;
   drag.sourceElement.classList.remove("is-copy-dragging", "is-clear-dragging");
   clearDayCopyPreview();
   if (!drag.moved) return;
-  event.preventDefault();
   suppressDayClick = true;
   window.setTimeout(() => { suppressDayClick = false; }, 500);
   if (!copy || !drag.targetDate) return;
   if (drag.mode === "copy") copyDayHours(drag.sourceDate, drag.targetDate);
   else clearDayHours(drag.targetDate, drag.sourceDate);
 }
+
+function cancelTouchDayGesture() {
+  if (touchDayGesture?.timer) window.clearTimeout(touchDayGesture.timer);
+  touchDayGesture = null;
+}
+
+function findTouch(touches, identifier) {
+  return Array.from(touches).find((touch) => touch.identifier === identifier);
+}
+
+function startTouchDayGesture(event, touch) {
+  const clearButton = event.target instanceof Element ? event.target.closest(".agenda-day-clear") : null;
+  const dayCell = event.target instanceof Element ? event.target.closest("#agenda-days .agenda-day") : null;
+  if (!dayCell || dayCell.classList.contains("is-out-of-range")) return;
+  const clearMode = Boolean(clearButton);
+  const daySelect = dayCell.querySelector(".agenda-day-select");
+  if (clearMode ? clearButton.disabled : daySelect.disabled || dayCell.classList.contains("is-past")) return;
+  if (!clearMode && dayCell.querySelectorAll(".agenda-day-appointment.is-available").length === 0) return;
+
+  const dateText = dayCell.dataset.date;
+  touchDayGesture = {
+    identifier: touch.identifier,
+    mode: clearMode ? "clear" : "copy",
+    sourceDate: dateText,
+    sourceElement: dayCell,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    timer: window.setTimeout(() => {
+      if (!touchDayGesture || touchDayGesture.identifier !== touch.identifier) return;
+      dayDrag = {
+        mode: touchDayGesture.mode,
+        sourceDate: touchDayGesture.sourceDate,
+        sourceElement: touchDayGesture.sourceElement,
+        startX: touchDayGesture.startX,
+        startY: touchDayGesture.startY,
+        pointerId: null,
+        targetDate: null,
+        moved: false,
+      };
+      dayCell.classList.add(dayDrag.mode === "copy" ? "is-copy-dragging" : "is-clear-dragging");
+      touchDayGesture.active = true;
+    }, 380),
+  };
+}
+
+const agendaCalendar = document.querySelector(".agenda-calendar");
+agendaCalendar.addEventListener("touchstart", (event) => {
+  if (event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  calendarTouchGesture = {
+    identifier: touch.identifier,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    dragCandidate: Boolean(
+      (event.target instanceof Element && event.target.closest(".agenda-day-clear"))
+      || (event.target instanceof Element && event.target.closest("#agenda-days .agenda-day.has-open-hours")),
+    ),
+    handled: false,
+  };
+  startTouchDayGesture(event, touch);
+}, { passive: true });
+
+agendaCalendar.addEventListener("touchmove", (event) => {
+  const touch = calendarTouchGesture && findTouch(event.touches, calendarTouchGesture.identifier);
+  if (!touch) return;
+  const deltaX = touch.clientX - calendarTouchGesture.startX;
+  const deltaY = touch.clientY - calendarTouchGesture.startY;
+
+  if (touchDayGesture && !touchDayGesture.active && Math.hypot(deltaX, deltaY) > 8) {
+    cancelTouchDayGesture();
+  }
+
+  if (!calendarTouchGesture.dragCandidate && !calendarTouchGesture.handled && !dayDrag
+    && Math.abs(deltaX) >= 48 && Math.abs(deltaX) > Math.abs(deltaY) * 1.25) {
+    calendarTouchGesture.handled = true;
+    cancelTouchDayGesture();
+    event.preventDefault();
+    shiftAgendaMonth(deltaX < 0 ? 1 : -1);
+    return;
+  }
+
+  if (!dayDrag || !touchDayGesture?.active) return;
+  event.preventDefault();
+  if (!dayDrag.moved && Math.hypot(deltaX, deltaY) < 7) return;
+  dayDrag.moved = true;
+  const hovered = document.elementFromPoint(touch.clientX, touch.clientY);
+  const target = hovered instanceof Element ? hovered.closest("#agenda-days .agenda-day") : null;
+  updateDayCopyPreview(target && !target.classList.contains("is-out-of-range") ? target.dataset.date : "");
+}, { passive: false });
+
+agendaCalendar.addEventListener("touchend", (event) => {
+  if (!calendarTouchGesture) return;
+  const endedTouch = Array.from(event.changedTouches)
+    .find((touch) => touch.identifier === calendarTouchGesture.identifier);
+  if (!endedTouch) return;
+  const completedDrag = Boolean(touchDayGesture?.active && dayDrag?.moved);
+  cancelTouchDayGesture();
+  calendarTouchGesture = null;
+  if (dayDrag?.pointerId === null) completeDayDrag(completedDrag);
+}, { passive: true });
+
+agendaCalendar.addEventListener("touchcancel", () => {
+  cancelTouchDayGesture();
+  calendarTouchGesture = null;
+  if (dayDrag?.pointerId === null) completeDayDrag(false);
+}, { passive: true });
 
 function renderAgenda() {
   const compactCalendar = window.matchMedia("(max-width: 420px)").matches;
@@ -459,6 +572,7 @@ function renderAgenda() {
       });
     }
     dayCell.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") return;
       if (event.button !== 0 || isPastDate || dayHours.length === 0 || dayButton.disabled || event.target.closest(".agenda-day-clear")) return;
       dayDrag = {
         mode: "copy",
@@ -499,6 +613,7 @@ function renderAgenda() {
       clearButton.title = "Limpar horários livres; segure e arraste para trás para limpar vários dias";
       clearButton.addEventListener("pointerdown", (event) => {
         event.stopPropagation();
+        if (event.pointerType === "touch") return;
         if (event.button !== 0 || clearButton.disabled) return;
         dayDrag = {
           mode: "clear",
@@ -657,18 +772,18 @@ async function changeAgenda(url, body, method = "POST") {
   }
 }
 
-document.querySelector("#agenda-prev").addEventListener("click", () => {
-  visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() - 1, 1);
+function shiftAgendaMonth(amount) {
+  const nextMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + amount, 1);
+  const minimumMonth = new Date(minimumDate.getFullYear(), minimumDate.getMonth(), 1);
+  if (nextMonth < minimumMonth || nextMonth > maximumMonth) return;
+  visibleMonth = nextMonth;
   loadAgenda().catch((error) => {
     document.querySelector("#admin-status").textContent = `Não foi possível carregar a agenda: ${error.message}`;
   });
-});
-document.querySelector("#agenda-next").addEventListener("click", () => {
-  visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 1);
-  loadAgenda().catch((error) => {
-    document.querySelector("#admin-status").textContent = `Não foi possível carregar a agenda: ${error.message}`;
-  });
-});
+}
+
+document.querySelector("#agenda-prev").addEventListener("click", () => shiftAgendaMonth(-1));
+document.querySelector("#agenda-next").addEventListener("click", () => shiftAgendaMonth(1));
 document.querySelector("#agenda-open").addEventListener("change", (event) => {
   changeAgenda("/api/agenda/settings", { isOpen: event.target.checked }, "PATCH");
 });
