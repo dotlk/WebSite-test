@@ -91,7 +91,7 @@ function renderImages(images, container, emptyMessage) {
 
 async function loadSiteContent() {
   try {
-    const response = await fetch("/api/content");
+    const response = await fetch("/api/content", { cache: "no-store" });
     if (!response.ok) throw new Error("Falha ao carregar o conteúdo.");
     const content = await response.json();
 

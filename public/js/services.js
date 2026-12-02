@@ -24,7 +24,9 @@ if (serviceFilters && serviceRows && servicesTable && servicesEmptyState) {
   }
 
   serviceFilters.addEventListener("click", (event) => {
-    const filterButton = event.target.closest("[data-service-filter]");
+    const filterButton = event.target instanceof Element
+      ? event.target.closest("[data-service-filter]")
+      : null;
     if (!filterButton) return;
     selectServiceTab(filterButton);
   });

@@ -281,6 +281,7 @@ function serveFile(request, response, pathname) {
     }
     response.writeHead(200, {
       "Content-Type": contentType || "application/octet-stream",
+      "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     });
     if (request.method === "HEAD") return response.end();

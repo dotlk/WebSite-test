@@ -286,6 +286,13 @@
   align-items: center;
   gap: 0.1rem;
   border-bottom: 2px solid transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.admin-category-item:active {
+  cursor: grabbing;
 }
 
 .admin-category-item.is-dragging {

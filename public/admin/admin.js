@@ -91,6 +91,11 @@ async function saveOrder(section, ids, categoryId = undefined, focusSelector = "
     }
     showStatus("Ordem atualizada.");
   } catch (error) {
+    try {
+      await loadContent();
+    } catch {
+      // Preserve the original save error if content cannot be reloaded.
+    }
     showStatus(error.message);
   }
 }
@@ -183,6 +188,109 @@ function enableDragSort(container, selector, section, categoryId = undefined, ax
   };
 }
 
+function enablePointerSort(container, selector, section, categoryId, axis = "horizontal") {
+  let pointerDrag = null;
+  const items = Array.from(container.querySelectorAll(selector));
+
+  items.forEach((item) => {
+    item.draggable = false;
+    item.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const control = event.target instanceof Element
+        ? event.target.closest("input, textarea, select, a, button")
+        : null;
+      if (control && !control.matches(".admin-category-tab")) return;
+
+      pointerDrag = {
+        item,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+      };
+    });
+    item.addEventListener("keydown", (event) => {
+      if (!event.altKey) return;
+      const direction = axis === "horizontal"
+        ? (event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0)
+        : (event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0);
+      if (!direction) return;
+
+      const siblings = Array.from(container.querySelectorAll(selector));
+      const currentIndex = siblings.indexOf(item);
+      const neighbor = siblings[currentIndex + direction];
+      if (!neighbor) return;
+      event.preventDefault();
+      container.insertBefore(item, direction < 0 ? neighbor : neighbor.nextElementSibling);
+      const ids = Array.from(container.querySelectorAll(selector), (entry) => Number(entry.dataset.sortId));
+      saveOrder(section, ids, categoryId, selector, item.dataset.sortId);
+    });
+  });
+
+  function finishPointerDrag(event, shouldSave) {
+    if (!pointerDrag || pointerDrag.pointerId !== event.pointerId) return;
+    const { item, moved } = pointerDrag;
+    item.classList.remove("is-dragging");
+    container.querySelectorAll(".is-drop-target").forEach((target) => target.classList.remove("is-drop-target"));
+    pointerDrag = null;
+    if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
+    if (!shouldSave) {
+      if (moved) loadContent().catch((error) => showStatus(error.message));
+      return;
+    }
+    if (!moved) return;
+
+    event.preventDefault();
+    const ids = Array.from(container.querySelectorAll(selector), (entry) => Number(entry.dataset.sortId));
+    saveOrder(section, ids, categoryId);
+  }
+
+  container.onpointermove = (event) => {
+    if (!pointerDrag || pointerDrag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - pointerDrag.startX;
+    const deltaY = event.clientY - pointerDrag.startY;
+    if (!pointerDrag.moved && Math.hypot(deltaX, deltaY) < 6) return;
+    if (!pointerDrag.moved) {
+      pointerDrag.moved = true;
+      pointerDrag.item.classList.add("is-dragging");
+      container.setPointerCapture(event.pointerId);
+    }
+    event.preventDefault();
+
+    const hovered = document.elementFromPoint(event.clientX, event.clientY);
+    const target = hovered instanceof Element ? hovered.closest(selector) : null;
+    if (target === pointerDrag.item) return;
+
+    if (target && container.contains(target)) {
+      const bounds = target.getBoundingClientRect();
+      const pointer = axis === "horizontal" ? event.clientX : event.clientY;
+      const midpoint = axis === "horizontal"
+        ? bounds.left + bounds.width / 2
+        : bounds.top + bounds.height / 2;
+      const insertAfter = pointer > midpoint;
+      container.insertBefore(pointerDrag.item, insertAfter ? target.nextElementSibling : target);
+      container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
+      target.classList.add("is-drop-target");
+      return;
+    }
+
+    if (axis !== "horizontal") return;
+    const sortableItems = Array.from(container.querySelectorAll(selector));
+    const lastItem = sortableItems[sortableItems.length - 1];
+    const addButton = Array.from(container.children).find((child) => child.matches(".admin-icon-button"));
+    const overAddButton = hovered instanceof Element && hovered.closest(".admin-icon-button");
+    const afterLastItem = lastItem && event.clientX >= lastItem.getBoundingClientRect().right;
+    if (!overAddButton && !afterLastItem) return;
+
+    container.insertBefore(pointerDrag.item, addButton || null);
+    container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
+    addButton?.classList.add("is-drop-target");
+  };
+
+  container.onpointerup = (event) => finishPointerDrag(event, true);
+  container.onpointercancel = (event) => finishPointerDrag(event, false);
+}
+
 function getActiveCategory() {
   return content.categories.find((category) => category.id === activeCategoryId) || content.categories[0];
 }
@@ -232,7 +340,7 @@ function renderCategories() {
     categoryList.append(item);
   });
   categoryList.append(addSectionButton);
-  enableDragSort(categoryList, ".admin-category-item", "categories", undefined, "horizontal");
+  enablePointerSort(categoryList, ".admin-category-item", "categories", undefined, "horizontal");
 
   const panel = element("section", "admin-category-card");
   panel.id = "category-panel";
