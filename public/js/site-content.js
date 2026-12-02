@@ -7,6 +7,15 @@ const portfolioList = document.querySelector("[data-portfolio-list]");
 const portfolioEmpty = document.querySelector("[data-portfolio-empty]");
 const portfolioIntro = document.querySelector("[data-portfolio-intro]");
 const carouselTrack = document.querySelector("[data-carousel-track]");
+const portfolioLightbox = document.querySelector("#portfolio-lightbox");
+const portfolioLightboxImage = document.querySelector("#portfolio-lightbox-image");
+const portfolioLightboxCaption = document.querySelector("#portfolio-lightbox-caption");
+const portfolioLightboxClose = document.querySelector("#portfolio-lightbox-close");
+
+portfolioLightboxClose.addEventListener("click", () => portfolioLightbox.close());
+portfolioLightbox.addEventListener("click", (event) => {
+  if (event.target === portfolioLightbox) portfolioLightbox.close();
+});
 
 function textElement(tagName, text, className = "") {
   const element = document.createElement(tagName);
@@ -78,12 +87,31 @@ function updateServicesPanel(selectedCategory) {
 function renderImages(images, container, emptyMessage) {
   container.replaceChildren();
   images.forEach((image) => {
+    const caption = typeof image.caption === "string" ? image.caption.trim() : "";
     const figure = document.createElement("figure");
+    const trigger = document.createElement("button");
     const preview = document.createElement("img");
+
+    trigger.type = "button";
+    trigger.className = "portfolio-image-trigger";
+    trigger.setAttribute("aria-label", caption ? `Ampliar imagem: ${caption}` : "Ampliar imagem");
     preview.src = image.url;
-    preview.alt = image.caption || "Trabalho de beleza";
+    preview.alt = caption || "Trabalho de beleza";
     preview.loading = "lazy";
-    figure.append(preview);
+    trigger.append(preview);
+    trigger.addEventListener("click", () => {
+      portfolioLightboxImage.src = image.url;
+      portfolioLightboxImage.alt = caption || "Trabalho de beleza ampliado";
+      portfolioLightboxCaption.textContent = caption;
+      portfolioLightboxCaption.hidden = !caption;
+      portfolioLightbox.showModal();
+    });
+    figure.append(trigger);
+    if (caption) {
+      const captionElement = textElement("figcaption", caption);
+      captionElement.setAttribute("aria-hidden", "true");
+      figure.append(captionElement);
+    }
     container.append(figure);
   });
   if (emptyMessage) emptyMessage.hidden = images.length > 0;
