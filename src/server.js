@@ -311,6 +311,16 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, store.getAgendaSettings());
   }
 
+  if (pathname === "/api/agenda/copy-hours" && method === "POST") {
+    const body = await readJson(request);
+    if (!validAgendaDate(body.fromDate) || !validAgendaDate(body.toDate) || body.fromDate >= body.toDate) {
+      return sendJson(response, 400, { error: "Escolha uma data futura válida para copiar os horários." });
+    }
+    const days = (Date.parse(`${body.toDate}T00:00:00Z`) - Date.parse(`${body.fromDate}T00:00:00Z`)) / 86400000;
+    if (days > 180) return sendJson(response, 400, { error: "A cópia pode avançar no máximo 180 dias." });
+    return sendJson(response, 200, store.copyAgendaHoursForward(body.fromDate, body.toDate));
+  }
+
   if (pathname === "/api/agenda/hours" && method === "POST") {
     const body = await readJson(request);
     if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
@@ -327,6 +337,18 @@ async function handleApi(request, response, url) {
     return sendJson(response, 201, { id });
   }
 
+  if (pathname === "/api/agenda/hours/range" && method === "DELETE") {
+    const fromDate = searchParams.get("from");
+    const toDate = searchParams.get("to");
+    if (!validAgendaDate(fromDate) || !validAgendaDate(toDate) || fromDate > toDate) {
+      return sendJson(response, 400, { error: "Escolha um período válido para limpar." });
+    }
+    const days = (Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86400000;
+    if (days > 180) return sendJson(response, 400, { error: "A limpeza pode abranger no máximo 180 dias." });
+    const removed = store.removeAgendaHoursRange(fromDate, toDate);
+    return sendJson(response, 200, { removed });
+  }
+
   const agendaHoursMatch = pathname.match(/^\/api\/agenda\/hours\/(\d+)$/);
   if (agendaHoursMatch && method === "DELETE") {
     const deleted = store.removeAgendaHours(positiveId(agendaHoursMatch[1]));
@@ -337,6 +359,16 @@ async function handleApi(request, response, url) {
     const body = await readJson(request);
     if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
     validateTimeRange(body);
+    const serviceIds = body.serviceIds === undefined ? [] : body.serviceIds;
+    if (!Array.isArray(serviceIds) || serviceIds.length > 20) {
+      return sendJson(response, 400, { error: "Selecione no máximo 20 serviços." });
+    }
+    const uniqueServiceIds = [...new Set(serviceIds.map(positiveId))];
+    const services = store.listContent().categories.flatMap((category) => category.services);
+    const serviceNames = uniqueServiceIds.map((id) => services.find((service) => service.id === id)?.name);
+    if (serviceNames.some((name) => !name)) {
+      return sendJson(response, 400, { error: "Um dos serviços selecionados não existe mais." });
+    }
     const id = store.createAppointment({
       date: body.date,
       startTime: body.startTime,
@@ -344,10 +376,10 @@ async function handleApi(request, response, url) {
       source: "manual",
       clientName: requiredText(body.clientName, "o nome da cliente", 100),
       clientPhone: optionalText(body.clientPhone, "o telefone", 30),
-      serviceName: requiredText(body.serviceName, "o serviço", 100),
+      serviceName: serviceNames.length ? serviceNames.join(", ") : "Não informado",
       notes: optionalText(body.notes, "as observações", 500),
     });
-    if (!id) return sendJson(response, 409, { error: "Esse horário está ocupado ou bloqueado." });
+    if (!id) return sendJson(response, 409, { error: "Esse horário não está mais livre ou não está dentro de um intervalo aberto." });
     return sendJson(response, 201, { id });
   }
 

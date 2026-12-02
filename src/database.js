@@ -372,11 +372,78 @@ function addAgendaHours(date, startTime, endTime) {
   return Number(database.prepare("INSERT INTO agenda_hours (date, start_time, end_time) VALUES (?, ?, ?)").run(date, startTime, endTime).lastInsertRowid);
 }
 
+function copyAgendaHoursForward(fromDate, toDate) {
+  const templates = database.prepare(`
+    SELECT start_time AS startTime, end_time AS endTime
+    FROM agenda_hours WHERE date = ? ORDER BY start_time
+  `).all(fromDate);
+  if (templates.length === 0) return { copied: 0, skipped: 0 };
+
+  const hasAppointment = database.prepare(`
+    SELECT 1 FROM appointments
+    WHERE date = ? AND status != 'cancelled' AND start_time < ? AND end_time > ?
+    LIMIT 1
+  `);
+  const hasOpenHours = database.prepare(`
+    SELECT 1 FROM agenda_hours
+    WHERE date = ? AND start_time < ? AND end_time > ?
+    LIMIT 1
+  `);
+  const insertHours = database.prepare(
+    "INSERT INTO agenda_hours (date, start_time, end_time) VALUES (?, ?, ?)",
+  );
+  let copied = 0;
+  let skipped = 0;
+  const firstDate = new Date(`${fromDate}T00:00:00.000Z`);
+  const lastDate = new Date(`${toDate}T00:00:00.000Z`);
+  firstDate.setUTCDate(firstDate.getUTCDate() + 1);
+
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    for (const cursor = new Date(firstDate); cursor <= lastDate; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+      const date = cursor.toISOString().slice(0, 10);
+      templates.forEach(({ startTime, endTime }) => {
+        if (hasAppointment.get(date, endTime, startTime) || hasOpenHours.get(date, endTime, startTime)) {
+          skipped += 1;
+          return;
+        }
+        insertHours.run(date, startTime, endTime);
+        copied += 1;
+      });
+    }
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+  return { copied, skipped };
+}
+
 function removeAgendaHours(id) {
   return database.prepare("DELETE FROM agenda_hours WHERE id = ?").run(id).changes > 0;
 }
 
+function removeAgendaHoursRange(fromDate, toDate) {
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    const removed = database.prepare("DELETE FROM agenda_hours WHERE date BETWEEN ? AND ?")
+      .run(fromDate, toDate).changes;
+    database.exec("COMMIT");
+    return removed;
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 function createAppointment({ date, startTime, endTime, source, status = "confirmed", clientName, clientPhone = "", serviceName, notes = "" }) {
+  const fitsOpenHours = database.prepare(`
+    SELECT 1 FROM agenda_hours
+    WHERE date = ? AND start_time <= ? AND end_time >= ?
+    LIMIT 1
+  `).get(date, startTime, endTime);
+  if (!fitsOpenHours) return null;
+
   const collision = database.prepare(`
     SELECT 1 FROM appointments WHERE date = ? AND status != 'cancelled'
       AND start_time < ? AND end_time > ?
@@ -402,12 +469,14 @@ module.exports = {
   addImage,
   addService,
   createAppointment,
+  copyAgendaHoursForward,
   getImage,
   getService,
   listContent,
   listAgenda,
   removeCategory,
   removeAgendaHours,
+  removeAgendaHoursRange,
   removeAppointment,
   removeImage,
   removeService,

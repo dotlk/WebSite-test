@@ -2,7 +2,14 @@ const agendaDays = document.querySelector("#agenda-days");
 const agendaMonth = document.querySelector("#agenda-month");
 const agendaSelectedDate = document.querySelector("#agenda-selected-date");
 const agendaDayDialog = document.querySelector("#agenda-day-dialog");
+const agendaOpenPanel = document.querySelector("#agenda-open-panel");
+const agendaBookingPanel = document.querySelector("#agenda-booking-panel");
+const agendaBookingForm = document.querySelector("#agenda-booking-form");
+const bookingWindowSelect = document.querySelector("#agenda-booking-window");
 const agenda = { isOpen: true, hours: [], appointments: [] };
+let bookingCategories = [];
+let activeBookingCategoryId = null;
+const selectedBookingServiceIds = new Set();
 
 function localDateString(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -82,9 +89,16 @@ function readTimePicker(form, prefix) {
 }
 
 function refreshEndTimePicker(form) {
-  const isWorkHoursForm = form.id === "agenda-work-hours-form";
-  const rangeStart = isWorkHoursForm ? "" : agenda.workStart;
-  const rangeEnd = isWorkHoursForm ? "" : agenda.workEnd;
+  let rangeStart = agenda.workStart || "";
+  let rangeEnd = agenda.workEnd || "";
+  if (form.id === "agenda-work-hours-form") {
+    rangeStart = "";
+    rangeEnd = "";
+  } else if (form.id === "agenda-booking-form") {
+    const selectedWindow = bookingWindowSelect.selectedOptions[0];
+    rangeStart = selectedWindow?.dataset.start || "";
+    rangeEnd = selectedWindow?.dataset.end || "";
+  }
   const selectedStart = readTimePicker(form, "start");
   const afterStart = selectedStart ? timeFromMinuteValue(minuteValue(selectedStart) + 1) : "";
   const lowerBound = rangeStart && afterStart
@@ -109,6 +123,8 @@ const maximumDate = new Date(today.getFullYear(), today.getMonth() + 3, 0);
 let selectedDate = null;
 let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
 let workHoursSaveTimer;
+let dayDrag = null;
+let suppressDayClick = false;
 
 function fmtDate(dateText, options = { weekday: "long", day: "numeric", month: "long" }) {
   return new Intl.DateTimeFormat("pt-BR", options).format(new Date(`${dateText}T12:00:00`));
@@ -133,6 +149,227 @@ function postJson(url, body, method = "POST") {
   });
 }
 
+function clearDayCopyPreview() {
+  document.querySelectorAll("#agenda-days .is-copy-source, #agenda-days .is-copy-target, #agenda-days .is-clear-source, #agenda-days .is-clear-target")
+    .forEach((day) => day.classList.remove("is-copy-source", "is-copy-target", "is-clear-source", "is-clear-target"));
+}
+
+function updateDayCopyPreview(targetDate) {
+  if (!dayDrag) return;
+  const isValidDirection = dayDrag.mode === "copy"
+    ? targetDate > dayDrag.sourceDate
+    : targetDate < dayDrag.sourceDate;
+  dayDrag.targetDate = isValidDirection ? targetDate : null;
+  clearDayCopyPreview();
+  dayDrag.sourceElement.classList.add(dayDrag.mode === "copy" ? "is-copy-source" : "is-clear-source");
+  if (!dayDrag.targetDate) return;
+  document.querySelectorAll("#agenda-days .agenda-day").forEach((day) => {
+    const inCopyRange = day.dataset.date > dayDrag.sourceDate && day.dataset.date <= dayDrag.targetDate;
+    const inClearRange = day.dataset.date >= dayDrag.targetDate && day.dataset.date < dayDrag.sourceDate;
+    if (dayDrag.mode === "copy" && inCopyRange) day.classList.add("is-copy-target");
+    if (dayDrag.mode === "clear" && inClearRange) day.classList.add("is-clear-target");
+  });
+}
+
+async function copyDayHours(fromDate, toDate) {
+  const sourceHours = agenda.hours.filter((item) => item.date === fromDate);
+  if (sourceHours.length === 0) return;
+  const days = (Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86400000;
+  const accepted = window.confirm(
+    `Copiar ${sourceHours.length} horário(s) para os ${days} dias seguintes? Horários que coincidirem com agendamentos ou outros horários abertos serão ignorados.`,
+  );
+  if (!accepted) return;
+
+  try {
+    const result = await postJson("/api/agenda/copy-hours", { fromDate, toDate });
+    await loadAgenda();
+    const skipped = result.skipped ? ` ${result.skipped} ignorado(s) por conflito.` : "";
+    document.querySelector("#admin-status").textContent = `${result.copied} horário(s) copiado(s).${skipped}`;
+  } catch (error) {
+    document.querySelector("#admin-status").textContent = error.message;
+  }
+}
+
+async function clearDayHours(fromDate, toDate) {
+  const days = (Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86400000 + 1;
+  const description = days === 1
+    ? `Limpar os horários livres de ${fmtDate(fromDate)}? Agendamentos serão mantidos.`
+    : `Limpar os horários livres de ${fmtDate(fromDate)} até ${fmtDate(toDate)} (${days} dias)? Agendamentos serão mantidos.`;
+  if (!window.confirm(description)) return;
+
+  try {
+    const params = new URLSearchParams({ from: fromDate, to: toDate });
+    const result = await agendaRequest(`/api/agenda/hours/range?${params}`, { method: "DELETE" });
+    await loadAgenda();
+    document.querySelector("#admin-status").textContent = `${result.removed} horário(s) livre(s) removido(s).`;
+  } catch (error) {
+    document.querySelector("#admin-status").textContent = error.message;
+  }
+}
+
+function setAgendaMode(mode) {
+  const bookingMode = mode === "book";
+  const openButton = document.querySelector("#agenda-open-mode");
+  const bookingButton = document.querySelector("#agenda-book-mode");
+  openButton.classList.toggle("is-current", !bookingMode);
+  openButton.setAttribute("aria-pressed", String(!bookingMode));
+  bookingButton.classList.toggle("is-current", bookingMode);
+  bookingButton.setAttribute("aria-pressed", String(bookingMode));
+  agendaOpenPanel.hidden = bookingMode;
+  agendaBookingPanel.hidden = !bookingMode;
+  if (bookingMode) renderBookingWindows();
+}
+
+function findFreeWindows(date) {
+  const busy = agenda.appointments
+    .filter((appointment) => appointment.date === date)
+    .sort((left, right) => left.startTime.localeCompare(right.startTime));
+  const free = [];
+  agenda.hours.filter((interval) => interval.date === date).forEach((interval) => {
+    let cursor = interval.startTime;
+    busy.forEach((appointment) => {
+      if (appointment.endTime <= cursor || appointment.startTime >= interval.endTime) return;
+      if (appointment.startTime > cursor) {
+        free.push({ startTime: cursor, endTime: appointment.startTime });
+      }
+      if (appointment.endTime > cursor) cursor = appointment.endTime;
+    });
+    if (cursor < interval.endTime) free.push({ startTime: cursor, endTime: interval.endTime });
+  });
+  return free.filter((interval) => interval.startTime < interval.endTime);
+}
+
+function renderBookingWindows() {
+  if (!selectedDate) return;
+  const previous = bookingWindowSelect.value;
+  const freeWindows = findFreeWindows(selectedDate);
+  bookingWindowSelect.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = freeWindows.length ? "Escolha um período livre" : "Nenhum horário livre neste dia";
+  bookingWindowSelect.append(placeholder);
+  freeWindows.forEach((interval) => {
+    const option = document.createElement("option");
+    option.value = `${interval.startTime}|${interval.endTime}`;
+    option.dataset.start = interval.startTime;
+    option.dataset.end = interval.endTime;
+    option.textContent = `${interval.startTime}–${interval.endTime}`;
+    bookingWindowSelect.append(option);
+  });
+  bookingWindowSelect.value = freeWindows.some((interval) => `${interval.startTime}|${interval.endTime}` === previous)
+    ? previous
+    : "";
+
+  const selected = bookingWindowSelect.selectedOptions[0];
+  const startTimeForm = agendaBookingForm;
+  configureTimePicker(startTimeForm, "start", selected?.dataset.start || "", selected?.dataset.end || "");
+  refreshEndTimePicker(startTimeForm);
+  document.querySelectorAll("#agenda-booking-form [name='startHour'], #agenda-booking-form [name='startMinute'], #agenda-booking-form [name='endHour'], #agenda-booking-form [name='endMinute'], #agenda-booking-form [type='submit']")
+    .forEach((control) => { control.disabled = !selected?.dataset.start; });
+}
+
+function showBookingError(message = "") {
+  const error = document.querySelector("#agenda-booking-error");
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function renderBookingServices() {
+  const categoriesNavigation = document.querySelector("#agenda-booking-categories");
+  const serviceList = document.querySelector("#agenda-booking-services");
+  const emptyMessage = document.querySelector("#agenda-booking-services-empty");
+  categoriesNavigation.replaceChildren();
+  serviceList.replaceChildren();
+  const categories = bookingCategories.filter((category) => category.services.length > 0);
+  emptyMessage.hidden = categories.length > 0;
+  if (categories.length === 0) return;
+  if (!categories.some((category) => category.id === activeBookingCategoryId)) {
+    activeBookingCategoryId = categories[0].id;
+  }
+
+  categories.forEach((category) => {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.textContent = category.name;
+    tab.setAttribute("aria-pressed", String(category.id === activeBookingCategoryId));
+    tab.addEventListener("click", () => {
+      activeBookingCategoryId = category.id;
+      renderBookingServices();
+    });
+    categoriesNavigation.append(tab);
+  });
+
+  const activeCategory = categories.find((category) => category.id === activeBookingCategoryId);
+  activeCategory.services.forEach((service) => {
+    const label = document.createElement("label");
+    label.className = "agenda-booking-service-option";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = service.id;
+    checkbox.checked = selectedBookingServiceIds.has(service.id);
+    checkbox.addEventListener("change", () => {
+      if (checkbox.checked) selectedBookingServiceIds.add(service.id);
+      else selectedBookingServiceIds.delete(service.id);
+    });
+    const details = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = service.name;
+    details.append(name);
+    const meta = [service.duration ? `${service.duration} min` : "", service.price ? `R$ ${service.price}` : ""]
+      .filter(Boolean).join(" · ");
+    if (meta) {
+      const extra = document.createElement("small");
+      extra.textContent = meta;
+      details.append(extra);
+    }
+    label.append(checkbox, details);
+    serviceList.append(label);
+  });
+}
+
+async function loadBookingServices() {
+  try {
+    const content = await agendaRequest("/api/content");
+    bookingCategories = content.categories || [];
+    renderBookingServices();
+  } catch (error) {
+    document.querySelector("#agenda-booking-services-empty").hidden = false;
+    document.querySelector("#agenda-booking-services-empty").textContent = `Não foi possível carregar os serviços: ${error.message}`;
+  }
+}
+
+document.addEventListener("pointermove", (event) => {
+  if (!dayDrag || event.pointerId !== dayDrag.pointerId) return;
+  if (!dayDrag.moved && Math.hypot(event.clientX - dayDrag.startX, event.clientY - dayDrag.startY) < 7) return;
+  if (!dayDrag.moved) {
+    dayDrag.moved = true;
+    dayDrag.sourceElement.classList.add(dayDrag.mode === "copy" ? "is-copy-dragging" : "is-clear-dragging");
+    dayDrag.sourceElement.setPointerCapture(event.pointerId);
+  }
+  event.preventDefault();
+  const hovered = document.elementFromPoint(event.clientX, event.clientY);
+  const target = hovered instanceof Element ? hovered.closest("#agenda-days .agenda-day") : null;
+  updateDayCopyPreview(target && !target.classList.contains("is-out-of-range") ? target.dataset.date : "");
+});
+
+document.addEventListener("pointerup", (event) => finishDayDrag(event, true));
+document.addEventListener("pointercancel", (event) => finishDayDrag(event, false));
+
+function finishDayDrag(event, copy) {
+  if (!dayDrag || event.pointerId !== dayDrag.pointerId) return;
+  const drag = dayDrag;
+  dayDrag = null;
+  drag.sourceElement.classList.remove("is-copy-dragging", "is-clear-dragging");
+  clearDayCopyPreview();
+  if (!drag.moved) return;
+  event.preventDefault();
+  suppressDayClick = true;
+  window.setTimeout(() => { suppressDayClick = false; }, 500);
+  if (!copy || !drag.targetDate) return;
+  if (drag.mode === "copy") copyDayHours(drag.sourceDate, drag.targetDate);
+  else clearDayHours(drag.targetDate, drag.sourceDate);
+}
+
 function renderAgenda() {
   agendaMonth.textContent = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(visibleMonth);
   const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
@@ -145,40 +382,131 @@ function renderAgenda() {
     const date = new Date(gridStart);
     date.setDate(gridStart.getDate() + index);
     const dateText = localDateString(date);
+    const dayCell = document.createElement("div");
+    dayCell.className = "agenda-day";
+    dayCell.dataset.date = dateText;
     const dayButton = document.createElement("button");
     dayButton.type = "button";
-    dayButton.className = "agenda-day";
+    dayButton.className = "agenda-day-select";
     const dayNumber = document.createElement("span");
     dayNumber.className = "agenda-day-number";
     dayNumber.textContent = String(date.getDate());
     dayButton.append(dayNumber);
     const dayAppointments = agenda.appointments.filter((appointment) => appointment.date === dateText);
-    dayButton.setAttribute("aria-label", `${fmtDate(dateText)}${dayAppointments.length ? `, ${dayAppointments.length} agendamento(s)` : ""}`);
-    dayButton.title = dayAppointments.length ? `${dayAppointments.length} agendamento(s)` : fmtDate(dateText);
-    dayButton.disabled = date < minimumDate || date > maximumDate;
-    if (date.getMonth() !== visibleMonth.getMonth()) dayButton.classList.add("is-other-month");
-    if (date < today && date >= minimumDate) dayButton.classList.add("is-past");
-    if (date < minimumDate || date > maximumDate) dayButton.classList.add("is-out-of-range");
-    if (dateText === localDateString(today)) dayButton.classList.add("is-today");
-    if (dayAppointments.length) dayButton.classList.add("has-appointments");
-    dayAppointments.slice(0, 3).forEach((appointment) => {
-      const preview = document.createElement("span");
-      preview.className = `agenda-day-appointment is-${appointment.source}`;
-      preview.textContent = `${appointment.startTime} ${appointment.clientName}`;
-      dayButton.append(preview);
+    const dayHours = agenda.hours.filter((item) => item.date === dateText);
+    const dayItems = [
+      ...dayHours.map((item) => ({ ...item, kind: "available", label: "Disponível" })),
+      ...dayAppointments.map((item) => ({ ...item, kind: item.source, label: item.clientName })),
+    ].sort((left, right) => {
+      const availabilityFirst = Number(right.kind === "available") - Number(left.kind === "available");
+      return availabilityFirst || left.startTime.localeCompare(right.startTime);
     });
-    if (dayAppointments.length > 3) {
+    dayButton.setAttribute("aria-label", `${fmtDate(dateText)}${dayItems.length ? `, ${dayItems.length} item(ns) na agenda` : ""}`);
+    dayButton.title = dayHours.length
+      ? `${dayItems.length} item(ns) na agenda. Segure e arraste para copiar horários para dias futuros.`
+      : dayItems.length ? `${dayItems.length} item(ns) na agenda` : fmtDate(dateText);
+    dayButton.disabled = date < minimumDate || date > maximumDate;
+    if (date.getMonth() !== visibleMonth.getMonth()) dayCell.classList.add("is-other-month");
+    if (date > new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0)) {
+      dayCell.classList.add("is-next-month");
+    }
+    if (date < today && date >= minimumDate) dayCell.classList.add("is-past");
+    if (date < minimumDate || date > maximumDate) dayCell.classList.add("is-out-of-range");
+    if (dateText === localDateString(today)) dayCell.classList.add("is-today");
+    if (dayItems.length) dayCell.classList.add("has-agenda-items");
+    if (dayHours.length) dayCell.classList.add("has-open-hours");
+    const dayItemList = document.createElement("span");
+    dayItemList.className = "agenda-day-times";
+    dayItems.slice(0, 3).forEach((item) => {
+      const preview = document.createElement("span");
+      preview.className = `agenda-day-appointment is-${item.kind}`;
+      preview.textContent = `${item.startTime}–${item.endTime}`;
+      dayItemList.append(preview);
+    });
+    dayCell.append(dayButton);
+    if (dayItems.length) dayCell.append(dayItemList);
+    if (dayItems.length > 3) {
       const more = document.createElement("span");
       more.className = "agenda-day-more";
-      more.textContent = `+${dayAppointments.length - 3} mais`;
-      dayButton.append(more);
+      more.textContent = `+${dayItems.length - 3} mais`;
+      dayCell.classList.add("has-more-items");
+      dayCell.append(more);
+      const lastVisibleItem = dayItemList.lastElementChild;
+      requestAnimationFrame(() => {
+        const cellBounds = dayCell.getBoundingClientRect();
+        const itemBounds = lastVisibleItem.getBoundingClientRect();
+        const moreHeight = more.getBoundingClientRect().height;
+        const freeSpace = Math.max(0, cellBounds.bottom - itemBounds.bottom);
+        const top = itemBounds.bottom - cellBounds.top - dayCell.clientTop
+          + Math.max(0, (freeSpace - moreHeight) / 2);
+        more.style.top = `${top}px`;
+      });
     }
-    dayButton.addEventListener("click", () => {
+    dayCell.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || dayHours.length === 0 || dayButton.disabled || event.target.closest(".agenda-day-clear")) return;
+      dayDrag = {
+        mode: "copy",
+        sourceDate: dateText,
+        sourceElement: dayCell,
+        startX: event.clientX,
+        startY: event.clientY,
+        pointerId: event.pointerId,
+        targetDate: null,
+        moved: false,
+      };
+    });
+    dayButton.addEventListener("click", (event) => {
+      if (suppressDayClick) {
+        event.preventDefault();
+        suppressDayClick = false;
+        return;
+      }
       selectedDate = dateText;
       renderAgenda();
+    setAgendaMode("open");
       agendaDayDialog.showModal();
     });
-    agendaDays.append(dayButton);
+
+    if (dayHours.length) {
+      const clearButton = document.createElement("button");
+      clearButton.type = "button";
+      clearButton.className = "agenda-day-clear";
+      const clearIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      clearIcon.setAttribute("viewBox", "0 0 24 24");
+      clearIcon.setAttribute("aria-hidden", "true");
+      const clearPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      clearPath.setAttribute("d", "M5 12h14");
+      clearIcon.append(clearPath);
+      clearButton.append(clearIcon);
+      clearButton.disabled = dayButton.disabled;
+      clearButton.setAttribute("aria-label", `Limpar horários livres de ${fmtDate(dateText)}`);
+      clearButton.title = "Limpar horários livres; segure e arraste para trás para limpar vários dias";
+      clearButton.addEventListener("pointerdown", (event) => {
+        event.stopPropagation();
+        if (event.button !== 0 || clearButton.disabled) return;
+        dayDrag = {
+          mode: "clear",
+          sourceDate: dateText,
+          sourceElement: dayCell,
+          startX: event.clientX,
+          startY: event.clientY,
+          pointerId: event.pointerId,
+          targetDate: null,
+          moved: false,
+        };
+      });
+      clearButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (suppressDayClick) {
+          event.preventDefault();
+          suppressDayClick = false;
+          return;
+        }
+        clearDayHours(dateText, dateText);
+      });
+      dayCell.append(clearButton);
+    }
+    agendaDays.append(dayCell);
   }
 
   document.querySelector("#agenda-prev").disabled = visibleMonth <= new Date(minimumDate.getFullYear(), minimumDate.getMonth(), 1);
@@ -201,6 +529,7 @@ function renderAgenda() {
   refreshEndTimePicker(hoursForm);
   renderIntervals("#agenda-hours-list", agenda.hours.filter((item) => item.date === selectedDate), "hours");
   renderAppointments();
+  if (agendaBookingPanel && !agendaBookingPanel.hidden) renderBookingWindows();
   document.querySelectorAll("#agenda-hours-form select, #agenda-hours-form button")
     .forEach((control) => { control.disabled = !selectedDate || !agenda.workHoursEnabled || !agenda.workStart || !agenda.workEnd; });
 }
@@ -285,6 +614,21 @@ async function changeAgenda(url, body, method = "POST") {
     document.querySelector("#admin-status").textContent = "Agenda atualizada.";
     return true;
   } catch (error) {
+    if (url === "/api/agenda/hours") {
+      const inlineError = document.querySelector("#agenda-hours-error");
+      inlineError.textContent = error.message;
+      inlineError.hidden = false;
+      if (/sobrepõe/i.test(error.message)) {
+        document.querySelectorAll("#agenda-hours-form .agenda-time-picker").forEach((picker) => {
+          picker.classList.add("is-conflict");
+          picker.classList.remove("is-shaking");
+          void picker.offsetWidth;
+          picker.classList.add("is-shaking");
+          picker.addEventListener("animationend", () => picker.classList.remove("is-shaking"), { once: true });
+        });
+      }
+      return false;
+    }
     document.querySelector("#admin-status").textContent = error.message;
     return false;
   }
@@ -305,18 +649,75 @@ document.querySelector("#agenda-next").addEventListener("click", () => {
 document.querySelector("#agenda-open").addEventListener("change", (event) => {
   changeAgenda("/api/agenda/settings", { isOpen: event.target.checked }, "PATCH");
 });
-document.querySelector("#agenda-hours-form").addEventListener("submit", (event) => {
+document.querySelector("#agenda-hours-form").addEventListener("change", () => {
+  document.querySelector("#agenda-hours-error").hidden = true;
+  document.querySelectorAll("#agenda-hours-form .agenda-time-picker")
+    .forEach((picker) => picker.classList.remove("is-conflict", "is-shaking"));
+});
+
+document.querySelector("#agenda-hours-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  changeAgenda("/api/agenda/hours", {
+  const saved = await changeAgenda("/api/agenda/hours", {
     date: selectedDate,
     startTime: readTimePicker(form, "start"),
     endTime: readTimePicker(form, "end"),
   });
-  form.reset();
+  if (saved) {
+    form.reset();
+    document.querySelector("#agenda-hours-error").hidden = true;
+  }
 });
 
 document.querySelector("#agenda-day-close").addEventListener("click", () => agendaDayDialog.close());
+
+document.querySelector("#agenda-open-mode").addEventListener("click", () => setAgendaMode("open"));
+document.querySelector("#agenda-book-mode").addEventListener("click", () => setAgendaMode("book"));
+bookingWindowSelect.addEventListener("change", () => {
+  ["startHour", "startMinute", "endHour", "endMinute"].forEach((name) => {
+    agendaBookingForm.elements[name].value = "";
+  });
+  showBookingError();
+  renderBookingWindows();
+});
+agendaBookingForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  showBookingError();
+  const startTime = readTimePicker(agendaBookingForm, "start");
+  const endTime = readTimePicker(agendaBookingForm, "end");
+  const selectedWindow = bookingWindowSelect.selectedOptions[0];
+  if (!selectedDate || !selectedWindow?.dataset.start || !startTime || !endTime
+    || startTime >= endTime || startTime < selectedWindow.dataset.start || endTime > selectedWindow.dataset.end) {
+    showBookingError("Escolha um intervalo válido dentro do horário livre.");
+    return;
+  }
+
+  const submit = agendaBookingForm.querySelector("[type='submit']");
+  submit.disabled = true;
+  try {
+    await postJson("/api/agenda/appointments", {
+      date: selectedDate,
+      clientName: agendaBookingForm.elements.clientName.value.trim(),
+      startTime,
+      endTime,
+      serviceIds: [...selectedBookingServiceIds],
+    });
+    await loadAgenda();
+    agendaBookingForm.reset();
+    selectedBookingServiceIds.clear();
+    renderBookingServices();
+    showBookingError();
+    setAgendaMode("open");
+    agendaDayDialog.close();
+    document.querySelector("#admin-status").textContent = "Agendamento manual criado.";
+  } catch (error) {
+    showBookingError(error.message);
+    await loadAgenda().catch(() => {});
+    renderBookingWindows();
+  } finally {
+    submit.disabled = !bookingWindowSelect.selectedOptions[0]?.dataset.start;
+  }
+});
 
 const workHoursForm = document.querySelector("#agenda-work-hours-form");
 const workHoursToggle = document.querySelector("#agenda-work-hours-toggle");
@@ -367,6 +768,7 @@ workHoursToggle.addEventListener("change", async () => {
 });
 
 renderAgenda();
+loadBookingServices();
 loadAgenda().catch((error) => {
   document.querySelector("#admin-status").textContent = `Não foi possível carregar a agenda: ${error.message}`;
 });
