@@ -13,12 +13,12 @@ async function main() {
   let password;
   let confirmation;
   try {
-    password = await prompt.question("Escolha a senha do painel (mínimo 12 caracteres): ");
+    password = await prompt.question("Escolha a senha do painel (mínimo 6 caracteres): ");
     confirmation = await prompt.question("Digite a senha novamente: ");
   } finally {
     prompt.close();
   }
-  if (password.length < 12) throw new Error("A senha precisa ter pelo menos 12 caracteres.");
+  if (password.length < 6) throw new Error("A senha precisa ter pelo menos 6 caracteres.");
   if (password !== confirmation) throw new Error("As senhas não coincidem.");
 
   const salt = crypto.randomBytes(16);
