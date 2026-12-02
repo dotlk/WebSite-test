@@ -145,9 +145,26 @@ function enableDragSort(container, selector, section, categoryId = undefined, ax
   container.ondragover = (event) => {
     if (!draggedItem) return;
     const target = event.target instanceof Element ? event.target.closest(selector) : null;
-    if (!target || target === draggedItem || !container.contains(target)) return;
+    if (target === draggedItem) return;
+    if (!target || !container.contains(target)) {
+      if (axis !== "horizontal" || !(event.target instanceof Element) || !container.contains(event.target)) return;
+
+      const items = Array.from(container.querySelectorAll(selector));
+      const lastItem = items[items.length - 1];
+      const addButton = Array.from(container.children).find((child) => child.matches(".admin-icon-button"));
+      const overAddButton = event.target.closest(".admin-icon-button");
+      const afterLastItem = lastItem && event.clientX >= lastItem.getBoundingClientRect().right;
+      if (!overAddButton && !afterLastItem) return;
+
+      event.preventDefault();
+      container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
+      container.insertBefore(draggedItem, addButton || null);
+      addButton?.classList.add("is-drop-target");
+      return;
+    }
 
     event.preventDefault();
+    container.querySelectorAll(".is-drop-target").forEach((item) => item.classList.remove("is-drop-target"));
     const bounds = target.getBoundingClientRect();
     const pointer = axis === "horizontal" ? event.clientX : event.clientY;
     const midpoint = axis === "horizontal"
