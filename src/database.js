@@ -364,6 +364,14 @@ function listAgenda(dateFrom, dateTo) {
   };
 }
 
+function listPublicAgenda(dateFrom, dateTo) {
+  return {
+    isOpen: getAgendaSettings().isOpen,
+    hours: database.prepare(`SELECT date, start_time AS startTime, end_time AS endTime FROM agenda_hours WHERE date BETWEEN ? AND ? ORDER BY date, start_time`).all(dateFrom, dateTo),
+    appointments: database.prepare(`SELECT date, start_time AS startTime, end_time AS endTime FROM appointments WHERE date BETWEEN ? AND ? AND status != 'cancelled' ORDER BY date, start_time`).all(dateFrom, dateTo),
+  };
+}
+
 function addAgendaHours(date, startTime, endTime) {
   const overlap = database.prepare("SELECT 1 FROM agenda_hours WHERE date = ? AND start_time < ? AND end_time > ? LIMIT 1")
     .get(date, endTime, startTime);
@@ -473,6 +481,7 @@ module.exports = {
   getService,
   listContent,
   listAgenda,
+  listPublicAgenda,
   removeCategory,
   removeAgendaHours,
   removeAgendaHoursRange,

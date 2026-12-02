@@ -34,6 +34,7 @@ const staticFiles = new Map([
   ["/js/carousel.js", "public/js/carousel.js"],
   ["/js/geometric-background.js", "public/js/geometric-background.js"],
   ["/js/services.js", "public/js/services.js"],
+  ["/js/booking.js", "public/js/booking.js"],
   ["/js/site-content.js", "public/js/site-content.js"],
 ]);
 const mimeTypes = {
@@ -223,6 +224,52 @@ function validAgendaDate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function saoPauloDateParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  return Object.fromEntries(parts.filter(({ type }) => type !== "literal").map(({ type, value }) => [type, value]));
+}
+
+function addOneMonth(dateText) {
+  const [year, month, day] = dateText.split("-").map(Number);
+  const targetMonth = month % 12;
+  const targetYear = year + Math.floor(month / 12);
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  return `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+}
+
+function getBookingClock() {
+  const parts = saoPauloDateParts();
+  return {
+    today: `${parts.year}-${parts.month}-${parts.day}`,
+    currentTime: `${parts.hour}:${parts.minute}`,
+  };
+}
+
+function freeBookingWindows(date, hours, appointments, today, currentTime) {
+  const bookings = appointments.filter((appointment) => appointment.date === date)
+    .sort((left, right) => left.startTime.localeCompare(right.startTime));
+  const free = [];
+  hours.filter((interval) => interval.date === date).forEach((interval) => {
+    let cursor = interval.startTime;
+    bookings.forEach((appointment) => {
+      if (appointment.endTime <= cursor || appointment.startTime >= interval.endTime) return;
+      if (appointment.startTime > cursor) free.push({ startTime: cursor, endTime: appointment.startTime });
+      if (appointment.endTime > cursor) cursor = appointment.endTime;
+    });
+    if (cursor < interval.endTime) free.push({ startTime: cursor, endTime: interval.endTime });
+  });
+  return free.filter((interval) => interval.startTime < interval.endTime
+    && (date !== today || interval.startTime >= currentTime));
+}
+
 function validTime(value) {
   return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
@@ -271,6 +318,70 @@ async function handleApi(request, response, url) {
     return sendJson(response, 200, { authenticated: false }, {
       "Set-Cookie": adminSessionCookie("", 0, request),
     });
+  }
+
+  if (pathname === "/api/booking/availability" && method === "GET") {
+    const { today, currentTime } = getBookingClock();
+    const maxDate = addOneMonth(today);
+    const from = searchParams.get("from");
+    const to = searchParams.get("to");
+    if (!validAgendaDate(from) || !validAgendaDate(to) || from < today || from > to || to > maxDate) {
+      return sendJson(response, 400, { error: "Escolha datas dentro do próximo mês." });
+    }
+    const horizon = store.listPublicAgenda(today, maxDate);
+    const lastActivityDate = [...horizon.hours, ...horizon.appointments]
+      .reduce((latest, item) => item.date > latest ? item.date : latest, "");
+    return sendJson(response, 200, {
+      ...store.listPublicAgenda(from, to),
+      today,
+      currentTime,
+      maxDate,
+      lastActivityDate,
+    });
+  }
+
+  if (pathname === "/api/booking/appointments" && method === "POST") {
+    const body = await readJson(request);
+    const { today, currentTime } = getBookingClock();
+    if (!validAgendaDate(body.date) || body.date < today || body.date > addOneMonth(today)) {
+      return sendJson(response, 400, { error: "Escolha uma data dentro do próximo mês." });
+    }
+    validateTimeRange(body);
+    const agenda = store.listPublicAgenda(body.date, body.date);
+    if (!agenda.isOpen) return sendJson(response, 409, { error: "A agenda está fechada no momento." });
+    const freeWindows = freeBookingWindows(body.date, agenda.hours, agenda.appointments, today, currentTime);
+    if (!freeWindows.some((interval) => interval.startTime === body.startTime && interval.endTime === body.endTime)) {
+      return sendJson(response, 409, { error: "Esse horário acabou de ficar indisponível. Escolha outro horário." });
+    }
+
+    const serviceIds = body.serviceIds;
+    if (!Array.isArray(serviceIds) || serviceIds.length === 0 || serviceIds.length > 20) {
+      return sendJson(response, 400, { error: "Selecione de 1 a 20 serviços." });
+    }
+    const uniqueServiceIds = [...new Set(serviceIds.map(positiveId))];
+    const services = store.listContent().categories.flatMap((category) => category.services);
+    const serviceNames = uniqueServiceIds.map((id) => services.find((service) => service.id === id)?.name);
+    if (serviceNames.some((name) => !name)) {
+      return sendJson(response, 400, { error: "Um dos serviços selecionados não está mais disponível." });
+    }
+
+    const clientName = requiredText(body.clientName, "seu nome", 100);
+    const clientPhone = requiredText(body.clientPhone, "seu telefone", 30);
+    const phoneDigits = clientPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 8 || phoneDigits.length > 15) {
+      return sendJson(response, 400, { error: "Informe um telefone válido com DDD." });
+    }
+    const id = store.createAppointment({
+      date: body.date,
+      startTime: body.startTime,
+      endTime: body.endTime,
+      source: "website",
+      clientName,
+      clientPhone,
+      serviceName: serviceNames.join(", "),
+    });
+    if (!id) return sendJson(response, 409, { error: "Esse horário acabou de ficar indisponível. Escolha outro horário." });
+    return sendJson(response, 201, { id });
   }
 
   if (method !== "GET" && method !== "HEAD" && !hasAdminSession(request)) {

@@ -13,6 +13,7 @@
     <script src="/js/carousel.js" defer></script>
     <script src="/js/geometric-background.js" defer></script>
     <script src="/js/services.js" defer></script>
+    <script src="/js/booking.js" defer></script>
   </head>
   <body>
     <div class="ambient-background" aria-hidden="true">
@@ -88,8 +89,8 @@
 
         <aside aria-labelledby="titulo-agendamento">
           <h2 id="titulo-agendamento">Agende seu horário</h2>
-          <p>Escolha um serviço e entre em contato para consultar os horários.</p>
-          <p><a href="#contato">Agendar</a></p>
+          <p>Escolha um horário disponível e reserve seu atendimento.</p>
+          <p><button class="booking-launcher" id="booking-open" type="button">Agendar</button></p>
         </aside>
       </section>
 
@@ -124,6 +125,47 @@
         <p class="services-empty" data-portfolio-empty hidden>Ainda não há trabalhos ou exposições publicados.</p>
       </section>
     </main>
+
+    <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-title">
+      <div class="booking-dialog-panel">
+        <div class="booking-dialog-heading">
+          <div>
+            <p class="booking-eyebrow">Agendamento</p>
+            <h2 id="booking-title">Escolha seu horário</h2>
+          </div>
+          <button class="booking-close" id="booking-close" type="button" aria-label="Fechar agendamento">×</button>
+        </div>
+        <p class="booking-status" id="booking-status" role="status" hidden></p>
+        <div class="booking-calendar-heading">
+          <button class="booking-month-button" id="booking-prev" type="button" aria-label="Mês anterior">‹</button>
+          <h3 id="booking-month"></h3>
+          <button class="booking-month-button" id="booking-next" type="button" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="booking-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+        <div class="booking-days" id="booking-days" aria-label="Calendário de horários"></div>
+        <div class="booking-legend" aria-label="Legenda">
+          <span><i class="is-free"></i> Livre</span>
+          <span><i class="is-busy"></i> Ocupado</span>
+        </div>
+        <section class="booking-selected-day" aria-live="polite">
+          <h3 id="booking-selected-date">Selecione um dia</h3>
+          <p class="booking-selected-slot" id="booking-selected-slot">Clique em um horário verde no calendário.</p>
+          <p class="booking-empty" id="booking-time-empty" hidden></p>
+        </section>
+        <form class="booking-form" id="public-booking-form">
+          <label>Seu nome<input name="clientName" type="text" maxlength="100" autocomplete="name" required></label>
+          <label>Telefone com DDD<input name="clientPhone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" required></label>
+          <fieldset class="booking-services">
+            <legend>Serviços</legend>
+            <p>Selecione os serviços desejados.</p>
+            <nav class="booking-category-navigation" id="booking-categories" aria-label="Seções de serviços"></nav>
+            <div class="booking-service-options" id="booking-services"></div>
+            <p class="booking-empty" id="booking-services-empty" hidden>Nenhum serviço está disponível para seleção.</p>
+          </fieldset>
+          <button class="booking-submit" id="booking-submit" type="submit" disabled>Confirmar agendamento</button>
+        </form>
+      </div>
+    </dialog>
 
     <footer>
       <section id="localizacao" aria-labelledby="titulo-localizacao">
