@@ -234,7 +234,6 @@
 .agenda-day-clear:disabled { cursor: default; opacity: 0.4; }
 .agenda-day-appointment { max-width: 100%; overflow: hidden; padding: 0.1rem 0.12rem; border-radius: 0.25rem; color: #67477d; background: #f0e9f5; font-family: ui-monospace, Consolas, monospace; font-size: 0.65rem; font-variant-numeric: tabular-nums; font-weight: 650; line-height: 1.2; text-align: right; white-space: nowrap; }
 .agenda-day-appointment.is-available { color: #31563f; background: #e8f2eb; }
-.agenda-day-appointment.is-manual { border: 1px solid #9a70b1; }
 .agenda-day-appointment.is-website { color: #31577f; background: #e8eff8; }
 .agenda-day-more { position: absolute; right: 0.4rem; color: var(--color-muted); font-size: 0.7rem; text-align: right; }
 .agenda-day.is-today { font-weight: 800; }
