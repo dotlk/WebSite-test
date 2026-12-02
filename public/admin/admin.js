@@ -58,7 +58,7 @@ function dragHandle() {
 }
 
 async function request(url, options = {}) {
-  const response = await fetch(url, options);
+  const response = await fetch(url, { ...options, cache: "no-store" });
   const payload = response.status === 204 ? {} : await response.json();
   if (!response.ok) throw new Error(payload.error || "Não foi possível salvar as alterações.");
   return payload;
