@@ -36,6 +36,43 @@ database.exec(`
     caption TEXT NOT NULL DEFAULT '',
     position INTEGER NOT NULL DEFAULT 0
   );
+
+  CREATE TABLE IF NOT EXISTS agenda_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    is_open INTEGER NOT NULL DEFAULT 1
+  );
+  INSERT OR IGNORE INTO agenda_settings (id, is_open) VALUES (1, 1);
+
+  CREATE TABLE IF NOT EXISTS agenda_hours (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    UNIQUE(date, start_time, end_time)
+  );
+
+  CREATE TABLE IF NOT EXISTS agenda_blocks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT ''
+  );
+
+  CREATE TABLE IF NOT EXISTS appointments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    source TEXT NOT NULL CHECK(source IN ('website', 'manual')),
+    status TEXT NOT NULL DEFAULT 'confirmed' CHECK(status IN ('pending', 'confirmed', 'cancelled')),
+    client_name TEXT NOT NULL,
+    client_phone TEXT NOT NULL DEFAULT '',
+    service_name TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(date, start_time)
+  );
 `);
 
 function ensurePositionColumn(table) {
@@ -288,19 +325,94 @@ function sameIds(left, right) {
   return left.length === right.length && left.every((id) => right.includes(id));
 }
 
+function getAgendaSettings() {
+  return { isOpen: Boolean(database.prepare("SELECT is_open FROM agenda_settings WHERE id = 1").get().is_open) };
+}
+
+function setAgendaOpen(isOpen) {
+  database.prepare("UPDATE agenda_settings SET is_open = ? WHERE id = 1").run(isOpen ? 1 : 0);
+}
+
+function listAgenda(dateFrom, dateTo) {
+  return {
+    ...getAgendaSettings(),
+    hours: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime FROM agenda_hours WHERE date BETWEEN ? AND ? ORDER BY date, start_time`).all(dateFrom, dateTo),
+    blocks: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime, label FROM agenda_blocks WHERE date BETWEEN ? AND ? ORDER BY date, start_time`).all(dateFrom, dateTo),
+    appointments: database.prepare(`SELECT id, date, start_time AS startTime, end_time AS endTime, source, status, client_name AS clientName, client_phone AS clientPhone, service_name AS serviceName, notes FROM appointments WHERE date BETWEEN ? AND ? AND status != 'cancelled' ORDER BY date, start_time`).all(dateFrom, dateTo),
+  };
+}
+
+function addAgendaHours(date, startTime, endTime) {
+  const overlap = database.prepare("SELECT 1 FROM agenda_hours WHERE date = ? AND start_time < ? AND end_time > ? LIMIT 1")
+    .get(date, endTime, startTime);
+  if (overlap) return null;
+  return Number(database.prepare("INSERT INTO agenda_hours (date, start_time, end_time) VALUES (?, ?, ?)").run(date, startTime, endTime).lastInsertRowid);
+}
+
+function removeAgendaHours(id) {
+  return database.prepare("DELETE FROM agenda_hours WHERE id = ?").run(id).changes > 0;
+}
+
+function removeAgendaHoursForDate(date) {
+  return database.prepare("DELETE FROM agenda_hours WHERE date = ?").run(date).changes;
+}
+
+function addAgendaBlock(date, startTime, endTime, label) {
+  const overlap = database.prepare(`SELECT 1 FROM appointments WHERE date = ? AND status != 'cancelled' AND start_time < ? AND end_time > ? LIMIT 1`)
+    .get(date, endTime, startTime);
+  if (overlap) return null;
+  return Number(database.prepare("INSERT INTO agenda_blocks (date, start_time, end_time, label) VALUES (?, ?, ?, ?)").run(date, startTime, endTime, label).lastInsertRowid);
+}
+
+function removeAgendaBlock(id) {
+  return database.prepare("DELETE FROM agenda_blocks WHERE id = ?").run(id).changes > 0;
+}
+
+function createAppointment({ date, startTime, endTime, source, status = "confirmed", clientName, clientPhone = "", serviceName, notes = "" }) {
+  const collision = database.prepare(`
+    SELECT 1 FROM appointments WHERE date = ? AND status != 'cancelled'
+      AND start_time < ? AND end_time > ?
+    UNION ALL
+    SELECT 1 FROM agenda_blocks WHERE date = ? AND start_time < ? AND end_time > ?
+    LIMIT 1
+  `).get(date, endTime, startTime, date, endTime, startTime);
+  if (collision) return null;
+  try {
+    return Number(database.prepare(`INSERT INTO appointments (date, start_time, end_time, source, status, client_name, client_phone, service_name, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(date, startTime, endTime, source, status, clientName, clientPhone, serviceName, notes).lastInsertRowid);
+  } catch (error) {
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") return null;
+    throw error;
+  }
+}
+
+function removeAppointment(id) {
+  return database.prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?").run(id).changes > 0;
+}
+
 module.exports = {
+  addAgendaBlock,
+  addAgendaHours,
   addCategory,
   addImage,
   addService,
+  createAppointment,
   getImage,
   getService,
   listContent,
+  listAgenda,
   removeCategory,
+  removeAgendaBlock,
+  removeAgendaHours,
+  removeAgendaHoursForDate,
+  removeAppointment,
   removeImage,
   removeService,
   updateCategory,
   updateImageCaption,
   updateOrder,
   updateService,
+  getAgendaSettings,
+  setAgendaOpen,
   uploadsDirectory,
 };

@@ -29,6 +29,7 @@ const staticFiles = new Map([
   ["/styles.css", "public/styles.css"],
   ["/admin/admin.css", "public/admin/admin.css"],
   ["/admin/admin.js", "public/admin/admin.js"],
+  ["/admin/agenda.js", "public/admin/agenda.js"],
   ["/admin/login.js", "public/admin/login.js"],
   ["/js/carousel.js", "public/js/carousel.js"],
   ["/js/geometric-background.js", "public/js/geometric-background.js"],
@@ -216,6 +217,22 @@ function positiveId(value) {
   return id;
 }
 
+function validAgendaDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T12:00:00-03:00`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validTime(value) {
+  return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function validateTimeRange(body) {
+  if (!validTime(body.startTime) || !validTime(body.endTime) || body.startTime >= body.endTime) {
+    throw Object.assign(new Error("Informe um intervalo de horários válido."), { statusCode: 400 });
+  }
+}
+
 function identifyImage(bytes) {
   const type = imageTypes.find((candidate) => candidate.signature(bytes));
   if (!type) {
@@ -262,6 +279,83 @@ async function handleApi(request, response, url) {
 
   if (pathname === "/api/content" && method === "GET") {
     return sendJson(response, 200, store.listContent());
+  }
+
+  if (pathname === "/api/agenda" && method === "GET") {
+    const dateFrom = searchParams.get("from");
+    const dateTo = searchParams.get("to");
+    if (!validAgendaDate(dateFrom) || !validAgendaDate(dateTo) || dateFrom > dateTo) {
+      return sendJson(response, 400, { error: "Período da agenda inválido." });
+    }
+    return sendJson(response, 200, store.listAgenda(dateFrom, dateTo));
+  }
+
+  if (pathname === "/api/agenda/settings" && method === "PATCH") {
+    const body = await readJson(request);
+    if (typeof body.isOpen !== "boolean") return sendJson(response, 400, { error: "Informe se a agenda estará aberta." });
+    store.setAgendaOpen(body.isOpen);
+    return sendJson(response, 200, store.getAgendaSettings());
+  }
+
+  if (pathname === "/api/agenda/hours" && method === "POST") {
+    const body = await readJson(request);
+    if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
+    validateTimeRange(body);
+    const id = store.addAgendaHours(body.date, body.startTime, body.endTime);
+    if (!id) return sendJson(response, 409, { error: "Esse horário sobrepõe outro intervalo disponível." });
+    return sendJson(response, 201, { id });
+  }
+
+  const agendaHoursDateMatch = pathname.match(/^\/api\/agenda\/hours\/date\/(\d{4}-\d{2}-\d{2})$/);
+  if (agendaHoursDateMatch && method === "DELETE") {
+    if (!validAgendaDate(agendaHoursDateMatch[1])) return sendJson(response, 400, { error: "Data inválida." });
+    store.removeAgendaHoursForDate(agendaHoursDateMatch[1]);
+    return sendJson(response, 200, { deleted: true });
+  }
+
+  const agendaHoursMatch = pathname.match(/^\/api\/agenda\/hours\/(\d+)$/);
+  if (agendaHoursMatch && method === "DELETE") {
+    const deleted = store.removeAgendaHours(positiveId(agendaHoursMatch[1]));
+    return sendJson(response, deleted ? 200 : 404, { deleted });
+  }
+
+  if (pathname === "/api/agenda/blocks" && method === "POST") {
+    const body = await readJson(request);
+    if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
+    validateTimeRange(body);
+    const id = store.addAgendaBlock(body.date, body.startTime, body.endTime, optionalText(body.label, "a observação", 80));
+    if (!id) return sendJson(response, 409, { error: "Não é possível bloquear um horário que já tem agendamento." });
+    return sendJson(response, 201, { id });
+  }
+
+  const agendaBlockMatch = pathname.match(/^\/api\/agenda\/blocks\/(\d+)$/);
+  if (agendaBlockMatch && method === "DELETE") {
+    const deleted = store.removeAgendaBlock(positiveId(agendaBlockMatch[1]));
+    return sendJson(response, deleted ? 200 : 404, { deleted });
+  }
+
+  if (pathname === "/api/agenda/appointments" && method === "POST") {
+    const body = await readJson(request);
+    if (!validAgendaDate(body.date)) throw Object.assign(new Error("Informe uma data válida."), { statusCode: 400 });
+    validateTimeRange(body);
+    const id = store.createAppointment({
+      date: body.date,
+      startTime: body.startTime,
+      endTime: body.endTime,
+      source: "manual",
+      clientName: requiredText(body.clientName, "o nome da cliente", 100),
+      clientPhone: optionalText(body.clientPhone, "o telefone", 30),
+      serviceName: requiredText(body.serviceName, "o serviço", 100),
+      notes: optionalText(body.notes, "as observações", 500),
+    });
+    if (!id) return sendJson(response, 409, { error: "Esse horário está ocupado ou bloqueado." });
+    return sendJson(response, 201, { id });
+  }
+
+  const appointmentMatch = pathname.match(/^\/api\/agenda\/appointments\/(\d+)$/);
+  if (appointmentMatch && method === "DELETE") {
+    const deleted = store.removeAppointment(positiveId(appointmentMatch[1]));
+    return sendJson(response, deleted ? 200 : 404, { deleted });
   }
 
   if (pathname === "/api/order" && method === "PUT") {
