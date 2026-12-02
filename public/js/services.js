@@ -1,9 +1,11 @@
-const serviceFilters = document.querySelector("[data-service-filters]");
-const serviceRows = document.querySelector("[data-services-list]");
-const servicesTable = document.querySelector("#servicos table");
-const servicesEmptyState = document.querySelector("[data-services-empty]");
+(() => {
+  const serviceFilters = document.querySelector("[data-service-filters]");
+  const serviceRows = document.querySelector("[data-services-list]");
+  const servicesTable = document.querySelector("#servicos table");
+  const servicesEmptyState = document.querySelector("[data-services-empty]");
 
-if (serviceFilters && serviceRows && servicesTable && servicesEmptyState) {
+  if (!serviceFilters || !serviceRows || !servicesTable || !servicesEmptyState) return;
+
   function selectServiceTab(tab, moveFocus = false) {
     const selectedCategory = tab.dataset.serviceFilter;
     serviceFilters.querySelectorAll('[role="tab"]').forEach((item) => {
@@ -46,4 +48,4 @@ if (serviceFilters && serviceRows && servicesTable && servicesEmptyState) {
     event.preventDefault();
     selectServiceTab(tabs[targetIndex], true);
   });
-}
+})();
