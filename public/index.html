@@ -97,21 +97,23 @@
         <h2 id="titulo-servicos">Serviços</h2>
         <p class="services-intro">Serviços oferecidos</p>
         <div class="services-panel">
-          <nav class="service-category-filter" aria-label="Filtrar serviços por categoria">
-            <ul data-service-filters></ul>
+          <nav class="service-category-filter" aria-label="Seções de serviços">
+            <div data-service-filters role="tablist" aria-label="Navegar pelas seções de serviços"></div>
           </nav>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Serviço</th>
-                <th scope="col">Descrição</th>
-                <th scope="col">Duração</th>
-                <th scope="col">Preço</th>
-              </tr>
-            </thead>
-            <tbody data-services-list></tbody>
-          </table>
-          <p class="services-empty" data-services-empty role="status" hidden>Ainda não há serviços nesta categoria.</p>
+          <div id="services-content" role="tabpanel" tabindex="0">
+            <table id="services-table">
+              <thead>
+                <tr>
+                  <th scope="col">Serviço</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Duração</th>
+                  <th scope="col">Preço</th>
+                </tr>
+              </thead>
+              <tbody data-services-list></tbody>
+            </table>
+            <p class="services-empty" data-services-empty role="status" hidden>Ainda não há serviços nesta seção.</p>
+          </div>
         </div>
       </section>
 

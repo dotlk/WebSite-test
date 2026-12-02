@@ -2,6 +2,7 @@ const serviceFiltersList = document.querySelector("[data-service-filters]");
 const servicesList = document.querySelector("[data-services-list]");
 const servicesTable = document.querySelector("#servicos table");
 const servicesEmpty = document.querySelector("[data-services-empty]");
+const servicesPanel = document.querySelector("#services-content");
 const portfolioList = document.querySelector("[data-portfolio-list]");
 const portfolioEmpty = document.querySelector("[data-portfolio-empty]");
 const portfolioIntro = document.querySelector("[data-portfolio-intro]");
@@ -32,23 +33,26 @@ function renderServices(categories) {
   serviceFiltersList.replaceChildren();
   servicesList.replaceChildren();
 
-  const filters = [{ id: "todos", name: "Todos" }, ...categories.map(({ id, name }) => ({ id: String(id), name }))];
-  filters.forEach((filter, index) => {
-    const item = document.createElement("li");
-    const control = textElement("button", filter.name);
+  categories.forEach((category, index) => {
+    const control = textElement("button", category.name);
     control.type = "button";
-    control.dataset.serviceFilter = filter.id;
-    control.setAttribute("aria-pressed", String(index === 0));
-    item.append(control);
-    serviceFiltersList.append(item);
+    control.id = `service-tab-${category.id}`;
+    control.dataset.serviceFilter = String(category.id);
+    control.setAttribute("role", "tab");
+    control.setAttribute("aria-controls", "services-content");
+    control.setAttribute("aria-selected", String(index === 0));
+    control.tabIndex = index === 0 ? 0 : -1;
+    serviceFiltersList.append(control);
   });
 
-  let serviceCount = 0;
+  const activeTab = serviceFiltersList.querySelector('[role="tab"][aria-selected="true"]');
+  if (activeTab) servicesPanel.setAttribute("aria-labelledby", activeTab.id);
+
   categories.forEach((category) => {
     category.services.forEach((service) => {
-      serviceCount += 1;
       const row = document.createElement("tr");
       row.dataset.serviceCategory = String(category.id);
+      row.hidden = String(category.id) !== activeTab?.dataset.serviceFilter;
       [service.name, service.description || "—", displayDuration(service.duration), displayPrice(service.price)].forEach((value) => {
         row.append(textElement("td", value));
       });
@@ -56,8 +60,19 @@ function renderServices(categories) {
     });
   });
 
-  servicesTable.hidden = serviceCount === 0;
-  servicesEmpty.hidden = serviceCount > 0;
+  updateServicesPanel(activeTab?.dataset.serviceFilter);
+}
+
+function updateServicesPanel(selectedCategory) {
+  const visibleRows = Array.from(servicesList.querySelectorAll("[data-service-category]"))
+    .filter((row) => !row.hidden).length;
+  servicesTable.hidden = visibleRows === 0;
+  servicesEmpty.hidden = visibleRows > 0;
+  if (selectedCategory) {
+    servicesPanel.setAttribute("aria-labelledby", `service-tab-${selectedCategory}`);
+  } else {
+    servicesPanel.removeAttribute("aria-labelledby");
+  }
 }
 
 function renderImages(images, container, emptyMessage) {
