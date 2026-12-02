@@ -185,21 +185,21 @@ header {
 }
 
 .brand a {
-  display: inline-flex;
-  align-items: center;
-  color: var(--color-gold);
+  display: inline-block;
+  background: var(--gold-metallic-light);
+  background-clip: text;
+  color: #e8c767;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
   text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-
-.brand-wordmark { display: block; width: 12.75rem; height: auto; overflow: visible; filter: drop-shadow(0 1px 1px rgb(255 243 193 / 38%)) drop-shadow(0 3px 5px rgb(13 5 6 / 42%)); }
-.brand-wordmark-name { fill: url(#brand-gold); font-family: Georgia, "Times New Roman", serif; font-size: 170px; font-weight: 400; letter-spacing: -7px; }
-.brand-leaf-stem,
-.brand-leaf-outline,
-.brand-leaf-veins { fill: none; stroke: url(#brand-gold); stroke-linecap: round; stroke-linejoin: round; }
-.brand-leaf-stem { stroke-width: 5; }
-.brand-leaf-outline { stroke-width: 4; }
-.brand-leaf-veins { stroke-width: 3; }
-.brand-wordmark-salon { fill: #17120d; stroke: #e7c66e; stroke-width: 5px; paint-order: stroke fill; font-family: Georgia, "Times New Roman", serif; font-size: 66px; font-weight: 500; letter-spacing: 0; }
 
 nav ul {
   display: flex;
